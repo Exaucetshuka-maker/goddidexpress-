@@ -1047,7 +1047,7 @@ section header > .kicker, .bloc header > .kicker { display: none; }
       <input id="s-code" value="" placeholder="Ta référence ou ton téléphone" aria-label="Référence ou téléphone" spellcheck="false" autocapitalize="characters">
       <button class="btn" type="submit">Voir</button>
     </form>
-    <p class="note" id="s-vide">Tape ta référence, ou le téléphone que tu as donné à la commande. <button type="button" class="lien-ex" id="s-ex">Voir un exemple</button></p>
+    <p class="note" id="s-vide">Tape ta référence, ou le téléphone que tu as donné à la commande.</p>
     <p class="note" id="e-fidp" hidden><button type="button" class="lien-ex" id="e-fid">Voir mes commandes avec Face ID</button></p>
     <div class="holo">
       <canvas class="globe" id="g-suivi" role="img" aria-label="Globe holographique : position de ton colis entre son pays de départ et Kinshasa"></canvas>
@@ -1710,7 +1710,7 @@ section header > .kicker, .bloc header > .kicker { display: none; }
     ['Arrivé à Kinshasa', 'Photo à l\'arrivée'],
     ['Livré', 'Vidéo de remise']
   ];
-  var EXEMPLE = 'GDE-2610-0042';
+  var EXEMPLE = '\u0000';
   var ETAPES_EXP = [['Demande reçue', 'Message WhatsApp'], ['Devis envoyé', 'Transport et douane, avant tout paiement'], ['Acompte reçu', 'Capture du paiement'], ['Colis reçu chez nous', 'Photo du colis reçu'], ['En transit', 'Photo du colis expédié'], ['Arrivé à Kinshasa', 'Photo à l\'arrivée'], ['Livré', 'Vidéo de remise']];
   function dateCourte(s) { if (!/^\d{4}-\d{2}-\d{2}$/.test(s || '')) return ''; var d = new Date(s + 'T12:00:00'); return d.getDate() + ' ' + ['janv.', 'févr.', 'mars', 'avr.', 'mai', 'juin', 'juil.', 'août', 'sept.', 'oct.', 'nov.', 'déc.'][d.getMonth()]; }
   var ETAPES_STOCK = [['Commande confirmée', 'Message WhatsApp'], ['Produit préparé', 'Photo du produit'], ['Remis au client', 'Photo ou vidéo de remise']];
@@ -1758,7 +1758,7 @@ section header > .kicker, .bloc header > .kicker { display: none; }
   });
   rendreSuivi(4);
   Array.prototype.forEach.call(document.querySelectorAll('[data-hm]'), function (b) { b.addEventListener('click', function () { Array.prototype.forEach.call(document.querySelectorAll('[data-hm]'), function (o) { o.classList.toggle('on', o === b); }); if (GS && GS.setMode) GS.setMode(b.getAttribute('data-hm')); }); });
-  $('s-wa').href = wa('Bonjour GOD DID EXPRESS, je voudrais l\'état de ma commande, référence : ' + EXEMPLE);
+  $('s-wa').href = wa('Bonjour GOD DID EXPRESS, je voudrais l\'état de ma commande, référence : ');
 
   /* 5. Parrainage et relais */
   function codeParrain(nom) {
@@ -3259,7 +3259,7 @@ section header > .kicker, .bloc header > .kicker { display: none; }
     $('s-notif').href = wa('Bonjour GOD DID EXPRESS, prévenez-moi sur WhatsApp à chaque étape de ma commande ' + v + '.');
     var o = STATE.cmd[v];
     function fin(o2) {
-      $('v-suivi').classList.toggle('vide', !o2 && v !== EXEMPLE);
+      $('v-suivi').classList.toggle('vide', !o2);
       if (o2 || v === EXEMPLE) setTimeout(function () { window.dispatchEvent(new Event('resize')); }, 30);
       if (o2) {
         afficherCmd(v, o2, 'En direct');
@@ -3321,7 +3321,6 @@ section header > .kicker, .bloc header > .kicker { display: none; }
     var b = e.target.closest('[data-ref]'); if (!b) return;
     $('s-code').value = b.getAttribute('data-ref'); chercherCmd(b.getAttribute('data-ref')); window.scrollTo({ top: 0, behavior: 'smooth' });
   });
-  $('s-ex').addEventListener('click', function () { $('s-code').value = EXEMPLE; chercherCmd(EXEMPLE); });
   try {
     var qs = new URLSearchParams(location.search).get('suivi') || new URLSearchParams(location.search).get('s'); if (qs) { try { localStorage.setItem('gde-ref', qs.toUpperCase()); } catch (e) {} if (location.hash.replace('#', '') === '' ) location.hash = '#suivi'; }
     var dr = localStorage.getItem('gde-ref');
