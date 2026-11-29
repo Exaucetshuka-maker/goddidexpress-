@@ -1058,6 +1058,7 @@ section header > .kicker, .bloc header > .kicker { display: none; }
         <div class="holo-txt"><b id="holo-etape">En transit</b><span id="holo-sub"></span><span id="holo-km"></span></div>
       </div>
     </div>
+    <div class="carte" id="s-resume" hidden></div>
     <div class="carte cockpit"><div class="jauge" id="s-jauge"></div><div class="voie statut" id="s-voie"></div></div>
     <div class="carte">
       <div class="l1" style="display:flex;justify-content:space-between;gap:12px;align-items:center">
@@ -1076,7 +1077,7 @@ section header > .kicker, .bloc header > .kicker { display: none; }
     <p class="note" id="s-note">Commande d'exemple. Pour une vraie commande, écris-nous sur WhatsApp avec ta référence.</p>
     <p class="note" id="s-paiem"></p>
     <div id="s-msgs"></div>
-    <div class="rangee"><button class="btn" id="s-pay" type="button" data-pay data-ref="">Payer mon acompte</button><a class="btn ghost" id="s-notif" href="#" target="_blank" rel="noopener">Me prévenir à chaque étape</a><a class="btn ghost" id="s-wa" href="#" target="_blank" rel="noopener">Demander l'état sur WhatsApp</a></div>
+    <div class="rangee"><button class="btn" id="s-pay" type="button" data-pay data-ref="">Payer mon acompte</button><a class="btn ghost" id="s-notif" href="#" target="_blank" rel="noopener">Me prévenir à chaque étape</a><a class="btn ghost" id="s-wa" href="#" target="_blank" rel="noopener">Demander l'état</a></div>
   </section>
 
   <!-- 5. PARRAINER -->
@@ -3263,8 +3264,27 @@ section header > .kicker, .bloc header > .kicker { display: none; }
     fetch('/api/mes-commandes', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ tel: t }) })
       .then(function (r) { return r.ok ? r.json() : null; }).then(function (j) { if (j && (j.msgs || []).some(function (m) { return m.t > vuMsg(); })) $('t-suivi').classList.add('pt'); }).catch(function () {});
   })();
+  function rendreResume(o) {
+    var el = $('s-resume'), pb = $('s-pay'); if (!el || !o) return;
+    var t = Number(o.total) || 0, p = Number(o.paye) || 0, a = Number(o.att) || 0, reste = Math.max(0, Math.round((t - p) * 100) / 100), l = [];
+    l.push('<div class="rang" style="justify-content:space-between"><strong>' + h(o.prod || 'Ma commande') + '</strong></div>');
+    if (o.arr && /^\d{4}-\d{2}-\d{2}$/.test(o.arr)) l.push('<div class="note">Arrivée prévue : <b>' + h(dateLongue(o.arr)) + '</b></div>');
+    if (t > 0) {
+      l.push('<div style="display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:6px"><div><div class="note">Total</div><b>' + usd(t) + '</b></div><div><div class="note">Payé</div><b style="color:var(--ok,#3ecf8e)">' + usd(p) + '</b></div><div><div class="note">Reste</div><b style="color:' + (reste ? 'var(--orange)' : 'var(--ok,#3ecf8e)') + '">' + (reste ? usd(reste) : 'Soldé ✓') + '</b></div></div>');
+      l.push('<div style="height:6px;border-radius:3px;background:#2a2826;margin-top:6px;overflow:hidden"><div style="height:100%;width:' + Math.min(100, Math.round(p / t * 100)) + '%;background:var(--orange)"></div></div>');
+    }
+    el.innerHTML = l.join(''); el.hidden = false;
+    if (pb) {
+      if (t > 0 && reste === 0) { pb.hidden = true; }
+      else {
+        pb.hidden = false; var mt = t > 0 ? (p > 0 ? reste : (a > 0 ? a : reste)) : 0;
+        pb.setAttribute('data-mt', mt || ''); pb.setAttribute('data-tot', t || '');
+        pb.textContent = mt ? (p > 0 ? 'Payer le solde (' + usd(mt) + ')' : 'Payer mon acompte (' + usd(mt) + ')') : 'Payer mon acompte';
+      }
+    }
+  }
   function afficherCmd(v, o, tag) {
-    curOrd = o; rendreMsgs($('s-msgs'), o.msgs, true); if (!o.msgs && v) fetch('/api/cmd/' + encodeURIComponent(v)).then(function (r) { return r.ok ? r.json() : null; }).then(function (j) { if (j && curOrd === o) rendreMsgs($('s-msgs'), j.msgs, true); }).catch(function () {}); var mode = o.mode === 'bateau' ? 'bateau' : 'avion';
+    curOrd = o; rendreMsgs($('s-msgs'), o.msgs, true); rendreResume(o); if (!o.msgs && v) fetch('/api/cmd/' + encodeURIComponent(v)).then(function (r) { return r.ok ? r.json() : null; }).then(function (j) { if (j && curOrd === o) { rendreMsgs($('s-msgs'), j.msgs, true); if (j.total !== undefined) rendreResume(j); } }).catch(function () {}); var mode = o.mode === 'bateau' ? 'bateau' : 'avion';
     $('s-tag').textContent = tag; rendreSuivi(o.cran);
     if (typeof GS !== 'undefined' && GS && GS.setMode) { GS.setMode(mode); Array.prototype.forEach.call(document.querySelectorAll('[data-hm]'), function (b) { b.classList.toggle('on', b.getAttribute('data-hm') === mode); }); }
     if (typeof GS !== 'undefined' && GS && GS.setOrig) GS.setOrig(o.orig || 'Chine');
