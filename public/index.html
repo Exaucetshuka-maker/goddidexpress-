@@ -3273,6 +3273,12 @@ section header > .kicker, .bloc header > .kicker { display: none; }
       l.push('<div style="display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:6px"><div><div class="note">Total</div><b>' + usd(t) + '</b></div><div><div class="note">Payé</div><b style="color:var(--ok,#3ecf8e)">' + usd(p) + '</b></div><div><div class="note">Reste</div><b style="color:' + (reste ? 'var(--orange)' : 'var(--ok,#3ecf8e)') + '">' + (reste ? usd(reste) : 'Soldé ✓') + '</b></div></div>');
       l.push('<div style="height:6px;border-radius:3px;background:#2a2826;margin-top:6px;overflow:hidden"><div style="height:100%;width:' + Math.min(100, Math.round(p / t * 100)) + '%;background:var(--orange)"></div></div>');
     }
+    var E = etapesCour(), N2 = E.length, cr = Number(o.cran);
+    if (cr >= 0 && cr + 1 < N2) l.push('<div class="note" style="margin-top:6px">Ensuite : <b>' + h(E[cr + 1][0]) + '</b></div>');
+    var rf = o.ref || ($('s-ref') ? $('s-ref').textContent : '');
+    l.push('<div class="rangee" style="margin-top:10px;flex-wrap:wrap">' +
+      (cr >= N2 ? '<button class="btn mini" type="button" data-ask="' + ea('Mon avis sur la commande ' + rf + ' : ') + '">Donner mon avis</button>' : '<button class="btn ghost mini" type="button" data-ask="' + ea('Adresse de livraison pour ' + rf + ' : commune, quartier, avenue, numéro, point de repère.') + '">Mon adresse de livraison</button>') +
+      '<button class="btn ghost mini" type="button" data-partage="' + ea(rf) + '">Partager le suivi</button></div>');
     el.innerHTML = l.join(''); el.hidden = false;
     if (pb) {
       if (t > 0 && reste === 0) { pb.hidden = true; }
@@ -3283,6 +3289,13 @@ section header > .kicker, .bloc header > .kicker { display: none; }
       }
     }
   }
+  document.addEventListener('click', function (e) {
+    var b = e.target.closest('[data-partage]'); if (!b) return;
+    var u = location.origin + '/?suivi=' + encodeURIComponent(b.getAttribute('data-partage'));
+    if (navigator.share) navigator.share({ title: 'Suivi GOD DID EXPRESS', text: 'Suis ma commande :', url: u }).catch(function () {});
+    else if (navigator.clipboard) navigator.clipboard.writeText(u).then(function () { toast('Lien copié'); }).catch(function () { toast(u); });
+    else toast(u);
+  });
   function afficherCmd(v, o, tag) {
     curOrd = o; rendreMsgs($('s-msgs'), o.msgs, true); rendreResume(o); if (!o.msgs && v) fetch('/api/cmd/' + encodeURIComponent(v)).then(function (r) { return r.ok ? r.json() : null; }).then(function (j) { if (j && curOrd === o) { rendreMsgs($('s-msgs'), j.msgs, true); if (j.total !== undefined) rendreResume(j); } }).catch(function () {}); var mode = o.mode === 'bateau' ? 'bateau' : 'avion';
     $('s-tag').textContent = tag; rendreSuivi(o.cran);
