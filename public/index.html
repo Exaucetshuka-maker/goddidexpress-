@@ -1965,8 +1965,9 @@ section header > .kicker, .bloc header > .kicker { display: none; }
   function estNouveau(p) { return !!p.da && ageJ(p.da) >= 0 && ageJ(p.da) <= 14; }
   function estBaisse(p) { var px0 = pxList(p)[0]; return !!(p.pa > 0 && p.pd && ageJ(p.pd) >= 0 && ageJ(p.pd) <= 30 && px0 > 0 && px0 < p.pa); }
   function graine(str) { var h = 2166136261; for (var i = 0; i < str.length; i++) { h ^= str.charCodeAt(i); h = Math.imul(h, 16777619); } return h >>> 0; }
+  var SEED_VISITE = (Math.random() * 4294967296) >>> 0; /* change à chaque visite : on voit d'autres produits */
   function melangeJour(L) {
-    var t = L.slice(), g = graine(auj()), r = function () { g = (g + 0x6D2B79F5) >>> 0; var x = g; x = Math.imul(x ^ (x >>> 15), x | 1); x ^= x + Math.imul(x ^ (x >>> 7), x | 61); return ((x ^ (x >>> 14)) >>> 0) / 4294967296; };
+    var t = L.slice(), g = SEED_VISITE, r = function () { g = (g + 0x6D2B79F5) >>> 0; var x = g; x = Math.imul(x ^ (x >>> 15), x | 1); x ^= x + Math.imul(x ^ (x >>> 7), x | 61); return ((x ^ (x >>> 14)) >>> 0) / 4294967296; };
     for (var i = t.length - 1; i > 0; i--) { var j = Math.floor(r() * (i + 1)), a = t[i]; t[i] = t[j]; t[j] = a; }
     return t;
   }
@@ -2579,9 +2580,15 @@ section header > .kicker, .bloc header > .kicker { display: none; }
   function rendreOcc() {
     $('occ-chips').innerHTML = OCC.map(function (o, i) { return '<button type="button" class="chip" data-occ="' + i + '" aria-pressed="' + (i === occActuel) + '">' + o[0] + '</button>'; }).join('');
     var set = OCC[occActuel][1];
-    $('occ-rail').innerHTML = melangeAlea(PRODUITS.filter(function (p) { return set.indexOf(p.c) >= 0 && !p.gone; })).slice(0, 10).map(function (p) { return mini(p); }).join(''); autoRail($('occ-rail'));
+    $('occ-rail').innerHTML = melangeAlea(PRODUITS.filter(function (p) { return set.indexOf(p.c) >= 0 && !p.gone; })).slice(0, 10).map(function (p) { return mini(p); }).join(''); $('occ-rail').scrollLeft = 0; autoRail($('occ-rail'));
   }
   rendreOcc();
+  /* Toutes les 40 s, de nouveaux produits apparaissent (sauf si le client touche la liste) */
+  (function () {
+    var tact = 0, r = $('occ-rail');
+    ['touchstart', 'pointerdown', 'wheel'].forEach(function (ev) { r.addEventListener(ev, function () { tact = Date.now(); }, { passive: true }); });
+    setInterval(function () { if (document.visibilityState === 'visible' && Date.now() - tact > 10000 && $('veil').hidden && r.getBoundingClientRect().bottom > 0 && r.getBoundingClientRect().top < innerHeight) rendreOcc(); }, 40000);
+  })();
   (function () {
     var b = $('pr-ok'); if (!b) return;
     function nb() { return Object.keys(liste).filter(function (k) { return itemListe(k); }).length; }
