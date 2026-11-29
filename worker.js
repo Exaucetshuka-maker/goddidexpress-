@@ -338,7 +338,7 @@ async function servirPageAvecEtat(request, env) {
 /* Commandes suivies + demandes validées sur le site pas encore transformées en commande (étape 1 : demande reçue) */
 async function cmdsEtDemandes(env) {
   const L = await lireListe(env, 'cmds'), D = await lireListe(env, 'demandes');
-  D.forEach((d) => { if (d.ref && !L.some((x) => x.ref === d.ref)) L.push({ ref: d.ref, nom: d.nom, tel: d.tel, prod: String(d.txt || 'Commande').split('\n').filter((s) => s && !/^Bonjour|^Merci|^Total/.test(s)).slice(0, 2).join(', ').slice(0, 90) || 'Commande', cran: 0, mode: 'avion', orig: 'Chine', typ: 'achat', total: Number(d.tot) || 0, att: Number(d.ac) || 0, maj: new Date(d.t || Date.now()).toISOString().slice(0, 10), pr: [], dts: [] }); });
+  D.forEach((d) => { if (d.ref && !L.some((x) => x.ref === d.ref)) L.push({ ref: d.ref, nom: d.nom, tel: d.tel, prod: String(d.txt || 'Commande').split('\n').filter((s) => s && !/^Bonjour|^Merci|^Total|^Acompte|^Code /.test(s)).slice(0, 2).join(', ').slice(0, 90) || 'Commande', cran: 0, mode: 'avion', orig: 'Chine', typ: 'achat', total: Number(d.tot) || 0, att: Number(d.ac) || 0, maj: new Date(d.t || Date.now()).toISOString().slice(0, 10), pr: [], dts: [] }); });
   return L;
 }
 async function lireQc(env) { try { const t = await env.GDE.get('qc'); const o = t ? JSON.parse(t) : {}; return o && typeof o === 'object' && !Array.isArray(o) ? o : {}; } catch (e) { return {}; } }

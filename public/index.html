@@ -1066,11 +1066,6 @@ section header > .kicker, .bloc header > .kicker { display: none; }
       </div>
       <ol class="suivi" id="s-etapes"></ol>
     </div>
-    <div class="carte" id="s-photo-c" hidden>
-      <div class="kicker">Photo de position</div>
-      <img id="s-photo" alt="Position de ton colis entre la Chine et Kinshasa" style="width:100%;border-radius:6px;background:#05080f;margin-top:8px">
-      <div class="rangee" style="margin-top:10px"><button class="btn" id="s-photo-share" type="button">Envoyer cette photo</button><a class="btn ghost" id="s-photo-save" download="position-colis.png" style="text-decoration:none">Enregistrer</a></div>
-    </div>
     <div class="espace" id="espace" hidden>
       <p class="note" id="e-msg" aria-live="polite"></p>
       <div id="e-liste"></div>
@@ -3237,6 +3232,7 @@ section header > .kicker, .bloc header > .kicker { display: none; }
   var photoSeq = 0, photoFile = null;
   function dateLongue(s) { if (!/^\d{4}-\d{2}-\d{2}$/.test(s || '')) return ''; var d = new Date(s + 'T12:00:00'), J = ['Dimanche', 'Lundi', 'Mardi', 'Mercredi', 'Jeudi', 'Vendredi', 'Samedi'], M = ['janvier', 'février', 'mars', 'avril', 'mai', 'juin', 'juillet', 'août', 'septembre', 'octobre', 'novembre', 'décembre']; return J[d.getDay()] + ' ' + d.getDate() + ' ' + M[d.getMonth()]; }
   function majPhoto(o) {
+    if (!$('s-photo-c')) return;
     var box = $('s-photo-c'), n = ++photoSeq;
     if (!o || !window.GDETicket || !GDETicket.position || o.cran < 0) { box.hidden = true; return; }
     GDETicket.position({ produit: o.prod || 'Ton colis', ref: o.ref, nom: o.nom || '', cran: o.cran, mode: o.mode, orig: o.orig || 'Chine', typ: o.typ, arr: dateLongue(o.arr) }).then(function (cv) { return GDETicket.blob(cv); }).then(function (bl) {
@@ -3245,7 +3241,7 @@ section header > .kicker, .bloc header > .kicker { display: none; }
       var u = URL.createObjectURL(bl); $('s-photo').src = u; $('s-photo-save').href = u; $('s-photo-save').setAttribute('download', (o.ref || 'colis') + '-position.png'); box.hidden = false;
     }).catch(function () { box.hidden = true; });
   }
-  $('s-photo-share').addEventListener('click', function () {
+  if ($('s-photo-share')) $('s-photo-share').addEventListener('click', function () {
     if (photoFile && navigator.canShare && navigator.canShare({ files: [photoFile] })) navigator.share({ files: [photoFile], title: 'GOD DID EXPRESS' }).catch(function () {});
     else { $('s-photo-save').click(); toast('Photo enregistrée : envoie-la depuis ta galerie'); }
   });
