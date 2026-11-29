@@ -3280,6 +3280,17 @@ section header > .kicker, .bloc header > .kicker { display: none; }
     var el = $('s-resume'), pb = $('s-pay'); if (!el || !o) return;
     var t = Number(o.total) || 0, p = Number(o.paye) || 0, a = Number(o.att) || 0, reste = Math.max(0, Math.round((t - p) * 100) / 100), l = [];
     l.push('<div class="rang" style="justify-content:space-between"><strong>' + h(o.prod || 'Ma commande') + '</strong></div>');
+    var E0 = etapesCour(), cr0 = Number(o.cran), liv = cr0 >= E0.length, enAtt = (o.pays || []).filter(function (x) { return x.st === 'attente'; })[0], jj = null;
+    if (o.arr && /^\d{4}-\d{2}-\d{2}$/.test(o.arr)) { var dd = new Date(o.arr + 'T12:00:00'), nn = new Date(); nn.setHours(12, 0, 0, 0); jj = Math.round((dd - nn) / 86400000); }
+    var ou = '';
+    if (liv) ou = '🚚 Commande livrée. Merci pour ta confiance.';
+    else if (enAtt) ou = '⏳ Ton paiement de ' + usd(Number(enAtt.montant) || 0) + ' est en vérification. On te confirme ici.';
+    else if (t > 0 && reste > 0 && p === 0) ou = '💰 Pour lancer ta commande, il faut régler l\'acompte.';
+    else if (jj !== null && jj < 0) ou = '⚠️ L\'arrivée prévue est dépassée de ' + (-jj) + ' jour' + (-jj > 1 ? 's' : '') + '. On te tient informé ici.';
+    else if (jj === 0) ou = '📦 Ton colis est attendu aujourd\'hui.';
+    else if (jj !== null) ou = (o.mode === 'bateau' ? '🚢' : '✈️') + ' Ton colis arrive dans ' + jj + ' jour' + (jj > 1 ? 's' : '') + '.';
+    if (ou && t > 0 && reste > 0 && !liv && !enAtt && p > 0 && jj !== null && jj >= 0) ou += ' Reste à payer : ' + usd(reste) + '.';
+    if (ou) l.push('<div style="margin-top:6px;padding:10px 12px;border-left:3px solid var(--orange);background:#1d1b19;border-radius:6px;font-weight:600">' + h(ou) + '</div>');
     if (o.arr && /^\d{4}-\d{2}-\d{2}$/.test(o.arr)) l.push('<div class="note">' + (o.mode === 'bateau' ? '🚢' : '✈️') + ' Arrivée prévue : <b>' + h(dateLongue(o.arr)) + '</b></div>');
     if (t > 0) {
       l.push('<div style="display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:6px"><div><div class="note">Total</div><b>' + usd(t) + '</b></div><div><div class="note">Payé</div><b style="color:var(--ok,#3ecf8e)">' + usd(p) + '</b></div><div><div class="note">Reste</div><b style="color:' + (reste ? 'var(--orange)' : 'var(--ok,#3ecf8e)') + '">' + (reste ? usd(reste) : 'Soldé ✓') + '</b></div></div>');
