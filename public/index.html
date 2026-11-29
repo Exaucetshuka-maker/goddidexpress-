@@ -3290,6 +3290,12 @@ section header > .kicker, .bloc header > .kicker { display: none; }
     else if (jj === 0) ou = '📦 Ton colis est attendu aujourd\'hui.';
     else if (jj !== null) ou = (o.mode === 'bateau' ? '🚢' : '✈️') + ' Ton colis arrive dans ' + jj + ' jour' + (jj > 1 ? 's' : '') + '.';
     if (ou && t > 0 && reste > 0 && !liv && !enAtt && p > 0 && jj !== null && jj >= 0) ou += ' Reste à payer : ' + usd(reste) + '.';
+    var rf0 = o.ref || ($('s-ref') ? $('s-ref').textContent : '');
+    if (o.typ !== 'stock' && cr0 === 5) {
+      l.push('<div style="margin-top:6px;padding:12px;border-radius:8px;background:var(--orange);color:#111"><b>🚨 Ton colis est arrivé à Kinshasa !</b>' + (t > 0 && reste > 0 ? '<div style="margin-top:4px">Solde à régler avant la remise : <b>' + usd(reste) + '</b></div>' : '') +
+        '<div class="rangee" style="margin-top:8px;flex-wrap:wrap"><button class="btn mini" type="button" style="background:#111;color:#fff" data-ask="' + ea('Commande ' + rf0 + ' : je viens récupérer mon colis. Jour et heure : ') + '">📦 Je viens le récupérer</button><button class="btn mini" type="button" style="background:#111;color:#fff" data-ask="' + ea('Commande ' + rf0 + ' : livrez-moi à cette adresse (commune, quartier, avenue, numéro, repère) : ') + '">🚚 Livrez-moi</button></div></div>');
+      ou = '';
+    }
     if (ou) l.push('<div style="margin-top:6px;padding:10px 12px;border-left:3px solid var(--orange);background:#1d1b19;border-radius:6px;font-weight:600">' + h(ou) + '</div>');
     if (o.arr && /^\d{4}-\d{2}-\d{2}$/.test(o.arr)) l.push('<div class="note">' + (o.mode === 'bateau' ? '🚢' : '✈️') + ' Arrivée prévue : <b>' + h(dateLongue(o.arr)) + '</b></div>');
     if (t > 0) {
