@@ -1724,7 +1724,7 @@ section header > .kicker, .bloc header > .kicker { display: none; }
     if (typeof GS !== 'undefined' && GS) GS.setStep(cran);
     $('holo-tag').textContent = $('s-tag').textContent;
     $('holo-pct').textContent = cran >= N ? 100 : cran <= 0 ? 0 : Math.round(cran / N * 100); $('holo-km').textContent = '';
-    $('holo-etape').textContent = cran >= N ? 'Livré ✓' : cran < 0 ? 'Référence non reliée' : ETAPES[cran][0];
+    $('holo-etape').textContent = cran >= N ? '🚚 Livré ✓' : cran < 0 ? 'Référence non reliée' : iconeEtape(ETAPES[cran][0], curOrd && curOrd.mode) + ' ' + ETAPES[cran][0];
     $('holo-sub').textContent = cran >= N ? 'Merci pour ta confiance.' : cran < 0 ? 'Demande son état sur WhatsApp.' : 'Étape ' + (cran + 1) + ' sur ' + N + ' · preuve : ' + ETAPES[cran][1].toLowerCase();
     requestAnimationFrame(function () { requestAnimationFrame(function () {
       var a = $('s-jauge').querySelector('.arc'); if (a) a.setAttribute('stroke-dasharray', (CIRC * fait / N) + ' ' + CIRC);
@@ -1740,7 +1740,7 @@ section header > .kicker, .bloc header > .kicker { display: none; }
         qcb = curOrd.qc === 'ok' ? '<p class="qc-ok">✓ Tu as validé cette photo.</p>' : curOrd.qc === 'non' ? '<p class="qc-non">Tu as demandé un changement. On te répond sur WhatsApp.</p>' :
           '<div class="qc"><p class="note">C\'est bien le produit que tu veux ? Confirme avec ton téléphone.</p><input class="qc-tel" inputmode="tel" placeholder="Ton téléphone" autocomplete="tel" maxlength="30"><div class="rang"><button type="button" class="btn mini" data-qc="ok">Je valide</button><button type="button" class="btn ghost mini" data-qc="non">Je veux un changement</button></div><p class="note qc-msg" aria-live="polite"></p></div>';
       }
-      return '<li class="' + cl + '"><span class="pt">' + pt + '</span><div><h3>' + e[0] + '</h3><div class="preuve">' + pr + '</div>' + pho + qcb + '</div></li>';
+      return '<li class="' + cl + '"><span class="pt">' + pt + '</span><div><h3>' + iconeEtape(e[0], curOrd && curOrd.mode) + ' ' + e[0] + '</h3><div class="preuve">' + pr + '</div>' + pho + qcb + '</div></li>';
     }).join('');
   }
   $('s-etapes').addEventListener('click', function (e) {
@@ -3264,17 +3264,29 @@ section header > .kicker, .bloc header > .kicker { display: none; }
     fetch('/api/mes-commandes', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ tel: t }) })
       .then(function (r) { return r.ok ? r.json() : null; }).then(function (j) { if (j && (j.msgs || []).some(function (m) { return m.t > vuMsg(); })) $('t-suivi').classList.add('pt'); }).catch(function () {});
   })();
+  function iconeEtape(nom, mode) {
+    var n = String(nom || '').toLowerCase();
+    if (/demande|confirm/.test(n)) return '📥';
+    if (/devis/.test(n)) return '📨';
+    if (/acompte|pay/.test(n)) return '💰';
+    if (/achet/.test(n)) return '🛍️';
+    if (/transit|exp[ée]di/.test(n)) return mode === 'bateau' ? '🚢' : '✈️';
+    if (/arriv|colis re/.test(n)) return '📦';
+    if (/livr|remis/.test(n)) return '🚚';
+    if (/pr[ée]par/.test(n)) return '📦';
+    return '📍';
+  }
   function rendreResume(o) {
     var el = $('s-resume'), pb = $('s-pay'); if (!el || !o) return;
     var t = Number(o.total) || 0, p = Number(o.paye) || 0, a = Number(o.att) || 0, reste = Math.max(0, Math.round((t - p) * 100) / 100), l = [];
     l.push('<div class="rang" style="justify-content:space-between"><strong>' + h(o.prod || 'Ma commande') + '</strong></div>');
-    if (o.arr && /^\d{4}-\d{2}-\d{2}$/.test(o.arr)) l.push('<div class="note">Arrivée prévue : <b>' + h(dateLongue(o.arr)) + '</b></div>');
+    if (o.arr && /^\d{4}-\d{2}-\d{2}$/.test(o.arr)) l.push('<div class="note">' + (o.mode === 'bateau' ? '🚢' : '✈️') + ' Arrivée prévue : <b>' + h(dateLongue(o.arr)) + '</b></div>');
     if (t > 0) {
       l.push('<div style="display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:6px"><div><div class="note">Total</div><b>' + usd(t) + '</b></div><div><div class="note">Payé</div><b style="color:var(--ok,#3ecf8e)">' + usd(p) + '</b></div><div><div class="note">Reste</div><b style="color:' + (reste ? 'var(--orange)' : 'var(--ok,#3ecf8e)') + '">' + (reste ? usd(reste) : 'Soldé ✓') + '</b></div></div>');
       l.push('<div style="height:6px;border-radius:3px;background:#2a2826;margin-top:6px;overflow:hidden"><div style="height:100%;width:' + Math.min(100, Math.round(p / t * 100)) + '%;background:var(--orange)"></div></div>');
     }
     var E = etapesCour(), N2 = E.length, cr = Number(o.cran);
-    if (cr >= 0 && cr + 1 < N2) l.push('<div class="note" style="margin-top:6px">Ensuite : <b>' + h(E[cr + 1][0]) + '</b></div>');
+    if (cr >= 0 && cr + 1 < N2) l.push('<div class="note" style="margin-top:6px">Ensuite : <b>' + iconeEtape(E[cr + 1][0], o.mode) + ' ' + h(E[cr + 1][0]) + '</b></div>');
     var rf = o.ref || ($('s-ref') ? $('s-ref').textContent : '');
     l.push('<div class="rangee" style="margin-top:10px;flex-wrap:wrap">' +
       (cr >= N2 ? '<button class="btn mini" type="button" data-ask="' + ea('Mon avis sur la commande ' + rf + ' : ') + '">Donner mon avis</button>' : '<button class="btn ghost mini" type="button" data-ask="' + ea('Adresse de livraison pour ' + rf + ' : commune, quartier, avenue, numéro, point de repère.') + '">Mon adresse de livraison</button>') +
