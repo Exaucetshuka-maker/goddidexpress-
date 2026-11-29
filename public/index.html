@@ -890,13 +890,7 @@ section header > .kicker, .bloc header > .kicker { display: none; }
         <select id="o-pay">
           <option>Airtel Money</option><option>Orange Money</option><option>M-Pesa</option><option>Africell Money</option><option>Espèces</option>
         </select></div>
-      <div class="carte" aria-live="polite">
-        <div class="acompte">
-          <div><small>Acompte estimé (50 %)</small><strong id="ac-acompte">—</strong></div>
-          <div><small>Solde à la livraison</small><strong id="ac-solde">—</strong></div>
-        </div>
-        <p class="note">Estimation sur votre budget, en dollars américains. Le montant exact figure sur le devis, envoyé avant tout paiement.</p>
-      </div>
+      <p class="note">Tu ne paies rien maintenant. On te répond avec le devis exact : prix du produit, transport, douane et acompte.</p>
       <button class="btn" type="submit">Envoyer ma commande</button>
     </form>
     <div class="etiquette" id="etiquette" hidden>
@@ -1598,8 +1592,6 @@ section header > .kicker, .bloc header > .kicker { display: none; }
   function majAcompte() {
     var b = parseFloat($('o-budget').value);
     var pctP = (typeof promoPct === 'function' && $('o-promo')) ? promoPct($('o-promo').value) : 0;
-    if (b > 0) { var tt = b * (1 - pctP / 100); $('ac-acompte').textContent = usd(tt / 2); $('ac-solde').textContent = usd(tt / 2); }
-    else { $('ac-acompte').textContent = '—'; $('ac-solde').textContent = '—'; }
   }
   $('o-budget').addEventListener('input', majAcompte);
   var dernierMsg = '';
@@ -1613,7 +1605,7 @@ section header > .kicker, .bloc header > .kicker { display: none; }
     var ac = b > 0 ? usd(b / 2) + ' sur ' + usd(b) : 'selon devis';
     var mdE = document.querySelector('input[name="o-mode"]:checked'), mode = mdE && mdE.value === 'bateau' ? 'bateau' : 'avion';
     var lien = ($('o-lien').value || '').trim(); if (lien && !/^https?:\/\//i.test(lien)) lien = 'https://' + lien;
-    var promo = $('o-promo').value.trim().toUpperCase(), pp = (typeof promoPct === 'function' ? promoPct(promo) : 0), tot = b > 0 ? Math.round(b * (1 - pp / 100) * 100) / 100 : 0, ac0 = tot ? Math.round(tot / 2 * 100) / 100 : 0;
+    var promo = $('o-promo').value.trim().toUpperCase(), pp = (typeof promoPct === 'function' ? promoPct(promo) : 0), tot = 0, ac0 = 0;
     var tx = desc + '\nCatégorie : ' + cat + '\nQuantité : ' + qte + '\nLivraison : ' + commune + '\nTransport : ' + (mode === 'bateau' ? 'Bateau' : 'Avion') + '\nAcompte par : ' + pay + (b > 0 ? '\nBudget : ' + usd(b) : '') + (pp ? '\nPromo ' + promo + ' −' + pp + ' %' : '') + ($('o-membre').value.trim() ? '\nMembre : ' + $('o-membre').value.trim().toUpperCase() : '');
     var bt = e.submitter || document.querySelector('#form-cmd [type=submit]'), t0 = bt ? bt.textContent : ''; if (bt) { bt.disabled = true; bt.textContent = 'Envoi…'; }
     function repli() {
@@ -1638,7 +1630,7 @@ section header > .kicker, .bloc header > .kicker { display: none; }
         try { localStorage.setItem('gde-cv-n', nom); localStorage.setItem('gde-cv-t', tel); localStorage.setItem('gde-cv-r', x.j.ref); localStorage.setItem('gde-ref', x.j.ref); localStorage.removeItem('gde-brouillon'); } catch (e2) {}
         ouvrir('<div class="sheet-tete"><div><div class="kicker">Commande enregistrée</div><h3 id="sheet-titre" style="font-size:20px;margin-top:4px">Merci ' + h(nom) + '</h3></div><button class="btn ghost mini" type="button" data-close>Fermer</button></div>' +
           '<div class="carte" style="text-align:center;padding:16px"><div class="note">Ta référence de suivi</div><div style="font-size:26px;font-weight:800;letter-spacing:1px">' + h(x.j.ref) + '</div></div>' +
-          '<p class="note">' + (ac0 ? 'Acompte estimé : <b>' + usd(ac0) + '</b>. ' : '') + 'On vérifie ta demande et on te répond avec le devis exact, ici dans le Suivi. Tu peux payer l\'acompte maintenant ou attendre le devis.</p>' +
+          '<p class="note">On vérifie ta demande et on te répond avec le devis exact, ici dans le Suivi. Tu ne paies qu\'après avoir validé le devis.</p>' +
           (ac0 ? '<button class="btn" type="button" data-pay data-ref="' + ea(x.j.ref) + '" data-mt="' + ea(ac0) + '" data-tot="' + ea(tot) + '">Payer mon acompte</button>' : '') +
           '<button class="btn ' + (ac0 ? 'ghost' : '') + '" type="button" data-suivre="' + ea(x.j.ref) + '">Suivre ma commande</button>');
         $('form-cmd').reset(); majAcompte();
@@ -3365,7 +3357,7 @@ section header > .kicker, .bloc header > .kicker { display: none; }
     VOIX = 'Commande ' + String(rf).replace(/-/g, ' ') + '. ' + (o.prod ? o.prod + '. ' : '') + (nomEt ? (cr >= N2 ? 'Ta commande est livrée. ' : 'Étape actuelle : ' + nomEt + '. ') : '') + (ou ? ou.replace(/\s*\$/g, ' dollars').replace(/[^\p{L}\p{N}\s.,'’:!?-]/gu, '').replace(/\s+/g, ' ') + ' ' : '') + (t > 0 ? 'Total ' + Math.round(t) + ' dollars. Payé ' + Math.round(p) + ' dollars. ' + (reste ? 'Reste ' + Math.round(reste) + ' dollars.' : 'Tout est payé.') : '');
     el.innerHTML = l.join(''); el.hidden = false;
     if (pb) {
-      if (t > 0 && reste === 0) { pb.hidden = true; }
+      if (!(t > 0) || reste === 0) { pb.hidden = true; }
       else {
         pb.hidden = false; var mt = t > 0 ? (p > 0 ? reste : (a > 0 ? a : reste)) : 0;
         pb.setAttribute('data-mt', mt || ''); pb.setAttribute('data-tot', t || '');
