@@ -1108,7 +1108,7 @@ section header > .kicker, .bloc header > .kicker { display: none; }
       <div id="fid-wallet" hidden style="display:grid;gap:8px"><img id="fw-img" alt="Ma carte fidélité GOD DID EXPRESS" style="width:100%;border-radius:14px"><div class="rang"><a class="btn mini" id="fw-save" download="carte-fidelite-gde.png">Enregistrer dans mes photos</a><button class="btn ghost mini" type="button" id="fw-inst">Mettre sur l'écran d'accueil</button></div><p class="note">Ouvre ce site à tout moment : ta carte et tes achats sont toujours à jour.</p></div>
       <div class="niveaux"><span>Bronze</span><span>Argent</span><span>Or</span><span>Diamant</span></div>
       <p class="note">2 $ reçus à chaque achat. Après 10 achats (20 $ cumulés) : un produit de 20 $ sans frais de douane et livraison gratuite. Offre limitée à 2 mois. Votre seule limite, c'est votre imagination.</p>
-      <a class="btn" id="fid-wa" href="#" target="_blank" rel="noopener">Demander ma carte sur WhatsApp</a>
+      <a class="btn" id="fid-wa" href="#" target="_blank" rel="noopener">Demander ma carte</a>
     </div>
     <div class="carte">
       <h3>Votre code de parrainage</h3>
@@ -2202,6 +2202,22 @@ section header > .kicker, .bloc header > .kicker { display: none; }
         res.innerHTML = '<div class="prix" style="text-align:center">Environ <b>' + usd(x.j.unit) + '</b> la pièce' + (x.j.qte > 1 ? '<small>Total pour ' + x.j.qte + ' pièces : ' + usd(x.j.total) + '</small>' : '') + '</div><p class="note">Estimation. Le prix final est sur ton devis avant tout paiement.</p>';
       }).catch(function () { res.textContent = 'Connexion impossible, réessaie.'; });
   });
+  var PAYS = [
+    ['cd', 'RD Congo', ['Airtel Money', 'Orange Money', 'M-Pesa', 'Africell Money']],
+    ['cg', 'Congo-Brazzaville', ['Airtel Money', 'MTN MoMo']],
+    ['cm', 'Cameroun', ['MTN MoMo', 'Orange Money']],
+    ['ci', 'Côte d\'Ivoire', ['Orange Money', 'MTN MoMo', 'Wave', 'Moov Money']],
+    ['sn', 'Sénégal', ['Wave', 'Orange Money', 'Free Money']],
+    ['ga', 'Gabon', ['Airtel Money', 'Moov Money']],
+    ['eu', 'France et Europe', ['Virement', 'Carte bancaire (sur devis)']],
+    ['xx', 'Autre pays', ['Autre moyen (on te confirme)']]
+  ];
+  function paysDe(t) { var d = String(t || '').replace(/[^\d+]/g, ''); if (/^(\+|00)242/.test(d)) return 'cg'; if (/^(\+|00)237/.test(d)) return 'cm'; if (/^(\+|00)225/.test(d)) return 'ci'; if (/^(\+|00)221/.test(d)) return 'sn'; if (/^(\+|00)241/.test(d)) return 'ga'; if (/^(\+|00)(33|32|41|49|44|34|39)/.test(d)) return 'eu'; if (/^(\+|00)243/.test(d) || /^0\d{9}$/.test(d) || !d) return 'cd'; return d.charAt(0) === '+' ? 'xx' : 'cd'; }
+  function optsPays(code) {
+    var P = STATE.pay || [], pk = PAYS.filter(function (x) { return x[0] === code; })[0] || PAYS[0], L = pk[2].slice();
+    if (code === 'cd') P.forEach(function (x) { if (L.indexOf(x.op) < 0) L.push(x.op); });
+    return L.map(function (o) { return '<option>' + h(o) + '</option>'; }).join('');
+  }
   function ouvrirPay(ref, mt, tot) {
     var P = STATE.pay || [];
     var rows = P.map(function (x) { return '<div class="carte" style="padding:12px;display:flex;justify-content:space-between;align-items:center;gap:8px"><div><b>' + h(x.op) + '</b><div class="note">' + h(x.nom || '') + '</div><div style="font-size:20px;font-weight:700">' + h(x.num) + '</div></div><button class="btn mini" type="button" data-copie="' + ea(x.num) + '">Copier</button></div>'; }).join('');
@@ -2211,11 +2227,13 @@ section header > .kicker, .bloc header > .kicker { display: none; }
       '<ol style="margin:6px 0 0;padding-left:20px;display:grid;gap:6px">' + (Number(mt) > 0 ? '<li>Envoie exactement ' + usd(Number(mt)) + ' à l\'un des numéros ci-dessus.</li>' : '<li>Tu reçois d\'abord le devis.</li><li>Tu envoies l\'acompte indiqué sur ton devis à l\'un des numéros ci-dessus.</li>') + '<li>Tu déclares ton paiement ici, avec le code reçu par SMS.</li><li>On vérifie, puis on lance l\'achat. Solde à la livraison.</li></ol>' +
       '<div class="valide" id="pa-form"><b>J\'ai payé : je déclare mon paiement</b>' +
       '<label for="pa-ref">Ta référence</label><input id="pa-ref" placeholder="GDE-2611-AB3K" autocapitalize="characters" spellcheck="false" maxlength="20" value="' + ea(ref || cvLire('r')) + '">' +
-      '<label for="pa-op">Par quel service ?</label><select id="pa-op">' + (P.length ? P.map(function (x) { return '<option>' + h(x.op) + '</option>'; }).join('') : '<option>Airtel Money</option><option>Orange Money</option><option>M-Pesa</option><option>Africell Money</option>') + '</select>' +
+      '<label for="pa-pays">Ton pays</label><select id="pa-pays">' + PAYS.map(function (x) { return '<option value="' + x[0] + '"' + (x[0] === paysDe(cvLire('t')) ? ' selected' : '') + '>' + h(x[1]) + '</option>'; }).join('') + '</select>' +
+      '<label for="pa-op">Par quel service ?</label><select id="pa-op">' + optsPays(paysDe(cvLire('t'))) + '</select>' +
       '<label for="pa-de">Numéro qui a payé</label><input id="pa-de" inputmode="tel" placeholder="0810000000" maxlength="20" value="' + ea(cvLire('t')) + '">' +
       '<label for="pa-code">Code de la transaction (dans le SMS)</label><input id="pa-code" placeholder="Ex. MP2611AB3K" maxlength="30" autocapitalize="characters">' +
       '<label for="pa-mt">Montant payé ($)</label><input id="pa-mt" inputmode="decimal" placeholder="Ex. 50" maxlength="10" value="' + ea(mt || '') + '">' +
       '<button class="btn" type="button" data-pa-go>Envoyer ma déclaration</button><p class="note" id="pa-msg" aria-live="polite"></p></div>');
+    $('pa-pays').addEventListener('change', function () { $('pa-op').innerHTML = optsPays(this.value); });
   }
   document.addEventListener('click', function (e) {
     var g = e.target.closest('[data-pa-go]'); if (!g) return;
@@ -2747,7 +2765,7 @@ section header > .kicker, .bloc header > .kicker { display: none; }
   $('fid-code').addEventListener('input', function () {
     clearTimeout(fidT);
     var c = this.value.trim().toUpperCase().replace(/\s+/g, '');
-    if (c.length < 6) { $('fid-pastille').textContent = 'Exemple'; $('fid-res').textContent = 'Entre ton numéro pour voir tes achats. Sans carte, demande-la sur WhatsApp.'; diamants(4); return; }
+    if (c.length < 6) { $('fid-pastille').textContent = 'Exemple'; $('fid-res').textContent = 'Entre ton numéro pour voir tes achats. Sans carte, demande-la ici.'; diamants(4); return; }
     fidT = setTimeout(function () {
       fetch('/api/carte/' + encodeURIComponent(c)).then(function (r) { return r.json().then(function (j) { return { ok: r.ok, s: r.status, j: j }; }); }).then(function (r) {
         if (!r.ok) { $('fid-pastille').textContent = 'Exemple'; $('fid-res').textContent = r.s === 429 ? 'Trop d\'essais. Réessaie dans quelques minutes.' : 'Carte introuvable. Vérifie le numéro.'; diamants(4); return; }

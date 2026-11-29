@@ -110,6 +110,7 @@ details > summary { cursor: pointer; font-weight: 600; min-height: 36px; display
     <section id="t-auj" class="grille" style="gap:12px">
       <div class="grille g3" id="auj-tuiles"></div>
       <div class="carte"><h3>Paiements à vérifier</h3><p class="note">Vérifie le SMS sur ton téléphone, puis touche Confirmer.</p><div id="auj-paie" class="grille"></div></div>
+      <div class="carte"><h3>Demandes de carte de membre</h3><p class="note">Un client veut sa carte. Touche Valider : la carte est créée avec son numéro, et il la reçoit dans son suivi.</p><div id="auj-car" class="grille"></div></div>
       <div class="carte"><h3>Nouvelles commandes à accepter</h3><div id="auj-new" class="grille"></div></div>
       <div class="carte"><h3>Toutes les commandes : qui, quoi, payé ou pas</h3><div id="auj-cmds" class="grille" style="gap:8px"></div></div>
     </section>
@@ -1662,17 +1663,33 @@ details > summary { cursor: pointer; font-weight: 600; min-height: 36px; display
       return '<div class="carte"><div class="rang" style="justify-content:space-between"><strong>' + esc(x.montant) + ' $ · ' + esc(x.op) + '</strong><span class="pastille">' + esc(x.ref) + '</span></div><div class="note"><b>' + esc(nom) + '</b> · ' + esc(pr) + '</div><div class="note">Payé depuis ' + esc(x.de) + ' · code ' + esc(x.code) + '</div>' + ecartTxt(x) +
         '<div class="rang"><button class="btn mini" type="button" data-aj="ok" data-id="' + esc(x.id) + '">Confirmer</button><button class="btn ghost mini" type="button" data-aj="non" data-id="' + esc(x.id) + '">Refuser</button></div></div>';
     }).join('') || '<p class="note">Rien à vérifier.</p>';
+    var carr = DEM.filter(function (d) { return !d.ref && !d.vu && /carte/i.test(d.txt || '') && /(fid[ée]lit|membre)/i.test(d.txt || ''); });
+    $('auj-car').innerHTML = carr.map(function (d) {
+      return '<div class="carte"><div class="rang" style="justify-content:space-between"><strong>' + esc(d.nom) + '</strong><span class="note">' + esc(d.tel || '') + '</span></div><button class="btn mini" type="button" data-ac="' + esc(d.id) + '">Valider : créer la carte</button></div>';
+    }).join('') || '<p class="note">Aucune demande de carte.</p>';
     $('auj-new').innerHTML = nouv.slice().reverse().map(function (d) {
       return '<div class="carte"><div class="rang" style="justify-content:space-between"><strong>' + esc(d.nom) + '</strong><span class="pastille">' + esc(d.ref) + '</span></div><div class="note">' + esc(d.tel || '') + '</div><p style="margin:6px 0">' + esc(String(d.txt || '').slice(0, 200)) + '</p><button class="btn mini" type="button" data-an="' + esc(d.ref) + '">Accepter la commande</button></div>';
     }).join('') || '<p class="note">Aucune nouvelle commande.</p>';
     $('auj-cmds').innerHTML = CMDS.slice().sort(function (a, b) { return String(b.maj || '').localeCompare(String(a.maj || '')); }).map(function (c) {
       var t = Number(c.total) || 0, p = Number(c.paye) || 0, b;
       if (p > 0 && p >= t) b = ['PAYÉ', 'var(--ok)']; else if (p > 0) b = ['ACOMPTE ' + p + ' / ' + t + ' $', 'var(--orange)']; else b = [t ? 'PAS PAYÉ · ' + t + ' $' : 'PAS PAYÉ · prix à donner', 'var(--mal)'];
-      return '<div class="carte" style="padding:10px"><div class="rang" style="justify-content:space-between"><strong>' + esc(c.nom) + '</strong><span style="font-weight:800;color:' + b[1] + '">' + esc(b[0]) + '</span></div><div class="note">' + esc(c.prod) + ' · ' + esc(source(c)) + '</div><div class="note">' + esc(c.tel || '') + ' · ' + esc(c.ref) + ' · ' + esc(cranNom2(c)) + '</div></div>';
+      return '<div class="carte" style="padding:10px"><div class="rang" style="justify-content:space-between"><strong>' + esc(c.nom) + '</strong><span style="font-weight:800;color:' + b[1] + '">' + esc(b[0]) + '</span></div><div class="note">' + esc(c.prod) + ' · ' + esc(source(c)) + '</div><div class="note">' + esc(c.tel || '') + ' · ' + esc(c.ref) + ' · ' + esc(cranNom2(c)) + '</div><div class="rang"><button class="btn ghost mini" type="button" data-aw="' + esc(c.ref) + '">Écrire au client</button></div></div>';
     }).join('') || '<p class="note">Aucune commande pour le moment.</p>';
   }
   document.addEventListener('click', function (e) {
     var b = e.target.closest('[data-aj]'); if (b) { var t = document.querySelector('#pa-liste [data-pa="' + b.getAttribute('data-aj') + '"][data-id="' + b.getAttribute('data-id') + '"]'); if (t) { b.disabled = true; t.click(); } return; }
+    var ac = e.target.closest('[data-ac]'); if (ac) {
+      var d = DEM.filter(function (x) { return x.id === ac.getAttribute('data-ac'); })[0]; if (!d) return;
+      var code = nouveauCode(); while (CARTES.some(function (c) { return c.code === code; })) code = nouveauCode();
+      CARTES.unshift({ code: code, nom: d.nom, tel: d.tel || '', achats: 0, maj: Date.now(), parrain: '', parr: 0, util: 0, bonus: false }); carDirty = true;
+      d.vu = true; demDirty = true; marquer(true); rendreCartes(); rendreDem(); infoEtat('Carte créée pour ' + d.nom + ' : ' + code + '. Touche Enregistrer et publier : il la recevra dans son suivi.', 'ok'); return;
+    }
+    var mw = e.target.closest('[data-aw]'); if (mw) {
+      var c0 = CMDS.filter(function (c) { return c.ref === mw.getAttribute('data-aw'); })[0]; if (!c0) return;
+      var tx = prompt('Message pour ' + c0.nom + ' (il le verra dans son suivi) :', ''); if (!tx || !tx.trim()) return;
+      api('/api/msg', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ tel: c0.tel, ref: c0.ref, txt: tx.trim() }) }).then(function (r) { infoEtat(r && r.ok ? 'Message envoyé à ' + c0.nom + '.' : 'Message non envoyé.', r && r.ok ? 'ok' : 'err'); });
+      return;
+    }
     var n = e.target.closest('[data-an]'); if (n) { var q = Array.prototype.filter.call(document.querySelectorAll('#dem-liste [data-dm]'), function (el) { return el.textContent.indexOf(n.getAttribute('data-an')) >= 0; })[0]; var bb = q && q.querySelector('[data-dma="cmd"]'); if (bb) { bb.click(); n.disabled = true; } }
   });
   document.querySelector('[data-t="auj"]').addEventListener('click', rendreAuj);
