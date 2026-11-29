@@ -889,7 +889,7 @@ section header > .kicker, .bloc header > .kicker { display: none; }
         </div>
         <p class="note">Estimation sur votre budget, en dollars américains. Le montant exact figure sur le devis, envoyé avant tout paiement.</p>
       </div>
-      <button class="btn" type="submit">Préparer ma demande</button>
+      <button class="btn" type="submit">Envoyer ma commande</button>
     </form>
     <div class="etiquette" id="etiquette" hidden>
       <div class="sceau" id="sceau" aria-hidden="true">Reçu<br>GDE</div>
@@ -1603,6 +1603,10 @@ section header > .kicker, .bloc header > .kicker { display: none; }
     var desc = $('o-desc').value.trim(), qte = $('o-qte').value || '1', pay = $('o-pay').value;
     var b = parseFloat($('o-budget').value);
     var ac = b > 0 ? usd(b / 2) + ' sur ' + usd(b) : 'selon devis';
+    var promo = $('o-promo').value.trim().toUpperCase(), pp = (typeof promoPct === 'function' ? promoPct(promo) : 0), tot = b > 0 ? Math.round(b * (1 - pp / 100) * 100) / 100 : 0, ac0 = tot ? Math.round(tot / 2 * 100) / 100 : 0;
+    var tx = desc + '\nCatégorie : ' + cat + '\nQuantité : ' + qte + '\nLivraison : ' + commune + '\nAcompte par : ' + pay + (b > 0 ? '\nBudget : ' + usd(b) : '') + (pp ? '\nPromo ' + promo + ' −' + pp + ' %' : '') + ($('o-membre').value.trim() ? '\nMembre : ' + $('o-membre').value.trim().toUpperCase() : '');
+    var bt = e.submitter || document.querySelector('#form-cmd [type=submit]'), t0 = bt ? bt.textContent : ''; if (bt) { bt.disabled = true; bt.textContent = 'Envoi…'; }
+    function repli() {
     $('et-ref').textContent = ref; $('et-nom').textContent = nom; $('et-tel').textContent = tel;
     $('et-commune').textContent = commune; $('et-prod').textContent = cat + ', ' + desc;
     $('et-qte').textContent = qte; $('et-ac').textContent = ac + ' (' + pay + ')';
@@ -1615,6 +1619,20 @@ section header > .kicker, .bloc header > .kicker { display: none; }
     $('etiquette').hidden = false;
     var sc = $('sceau'); sc.classList.remove('frappe'); void sc.offsetWidth; sc.classList.add('frappe');
     $('etiquette').scrollIntoView({ behavior: smooth ? 'smooth' : 'auto', block: 'start' });
+    }
+    fetch('/api/demande', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ nom: nom, tel: tel, txt: tx.slice(0, 590), qte: qte, bud: b > 0 ? String(b) : '', commande: true, tot: tot, ac: ac0 }) })
+      .then(function (r) { return r.json().then(function (j) { return { ok: r.ok, j: j }; }); })
+      .then(function (x) {
+        if (bt) { bt.disabled = false; bt.textContent = t0; }
+        if (!x.ok || !x.j.ref) { if (x.j && x.j.erreur) toast(x.j.erreur); repli(); return; }
+        try { localStorage.setItem('gde-cv-n', nom); localStorage.setItem('gde-cv-t', tel); localStorage.setItem('gde-cv-r', x.j.ref); localStorage.setItem('gde-ref', x.j.ref); localStorage.removeItem('gde-brouillon'); } catch (e2) {}
+        ouvrir('<div class="sheet-tete"><div><div class="kicker">Commande enregistrée</div><h3 id="sheet-titre" style="font-size:20px;margin-top:4px">Merci ' + h(nom) + '</h3></div><button class="btn ghost mini" type="button" data-close>Fermer</button></div>' +
+          '<div class="carte" style="text-align:center;padding:16px"><div class="note">Ta référence de suivi</div><div style="font-size:26px;font-weight:800;letter-spacing:1px">' + h(x.j.ref) + '</div></div>' +
+          '<p class="note">' + (ac0 ? 'Acompte estimé : <b>' + usd(ac0) + '</b>. ' : '') + 'On vérifie ta demande et on te répond avec le devis exact, ici dans le Suivi. Tu peux payer l\'acompte maintenant ou attendre le devis.</p>' +
+          (ac0 ? '<button class="btn" type="button" data-pay data-ref="' + ea(x.j.ref) + '" data-mt="' + ea(ac0) + '" data-tot="' + ea(tot) + '">Payer mon acompte</button>' : '') +
+          '<button class="btn ' + (ac0 ? 'ghost' : '') + '" type="button" data-suivre="' + ea(x.j.ref) + '">Suivre ma commande</button>');
+        $('form-cmd').reset(); majAcompte();
+      }).catch(function () { if (bt) { bt.disabled = false; bt.textContent = t0; } toast('Connexion impossible : je prépare ton message WhatsApp.'); repli(); });
   });
   $('et-copy').addEventListener('click', function () { copy(dernierMsg); });
   /* ---------- Tickets en image pour WhatsApp ---------- */
