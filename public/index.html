@@ -791,7 +791,7 @@ section header > .kicker, .bloc header > .kicker { display: none; }
       </div>
     </section>
 
-    <section class="bloc rv">
+    <section class="bloc rv" id="avis-bloc" hidden>
       <header><div class="kicker">Ils parlent de nous</div><h2>Vos avis, en preuve</h2></header>
       <div class="rail" id="avis-rail"></div>
       <p class="note" id="avis-note">Ces trois cartes sont des modèles d'affichage. Les vrais avis de nos clients les remplaceront, avec leur accord.</p>
@@ -2719,14 +2719,6 @@ section header > .kicker, .bloc header > .kicker { display: none; }
   });
 
   /* Témoignages (modèles d'affichage) et badge fondateur */
-  var AVIS = [
-    ['Rapide et sérieux : j\'ai vu la photo de mon colis avant la livraison.', 'Client de Limete'],
-    ['Le devis était clair, aucune mauvaise surprise sur le prix.', 'Cliente de Ngaliema'],
-    ['Pour mon commerce, ils trouvent exactement ce que je demande.', 'Commerçant de Lemba']
-  ];
-  $('avis-rail').innerHTML = AVIS.map(function (a) {
-    return '<div class="avis-c"><q>' + a[0] + '</q><div class="qui"><span>' + a[1] + '</span><span class="pastille">Modèle</span></div></div>';
-  }).join('');
   $('avis-wa').href = wa('Bonjour GOD DID EXPRESS, je veux laisser mon témoignage (avec ma photo ou une vidéo).');
   if ($('fond-wa')) $('fond-wa').href = wa('Bonjour GOD DID EXPRESS, je veux faire partie des premiers clients : mon badge de membre fondateur, s\'il vous plaît.');
 
@@ -3190,12 +3182,8 @@ section header > .kicker, .bloc header > .kicker { display: none; }
         return '<div class="avis-c">' + (a.photo ? '<img class="avis-ph" src="' + ea(a.photo) + '" alt="" loading="lazy">' : '') + '' + (a.et ? '<span class="etoiles" role="img" aria-label="' + a.et + ' étoiles sur 5">' + '★'.repeat(a.et) + '</span>' : '') + '<q>' + h(a.txt) + '</q><div class="qui"><span>' + h(a.nom) + '</span></div></div>';
       }).join('');
       $('avis-note').hidden = true;
-    } else {
-      $('avis-rail').innerHTML = AVIS.map(function (a) {
-        return '<div class="avis-c"><q>' + a[0] + '</q><div class="qui"><span>' + a[1] + '</span><span class="pastille">Modèle</span></div></div>';
-      }).join('');
-      $('avis-note').hidden = false;
     }
+    if ($('avis-bloc')) $('avis-bloc').hidden = !reels.length;
   }
 
   /* Club grossiste VIP */
