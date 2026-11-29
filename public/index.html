@@ -28,7 +28,7 @@
 #v-suivi.vide .rangee{display:none}
 .vide .holo,.vide .carte,.vide #s-note,.vide #s-notif{display:none}
 #s-vide{display:none}.vide #s-vide{display:block}
-.lien-ex{background:none;border:0;padding:0;color:var(--orange);text-decoration:underline;font:inherit;cursor:pointer}
+.msgs{display:grid;gap:8px;margin:10px 0}.msgs .m{background:var(--carte,#181716);border:1px solid var(--trait,#2a2826);border-radius:10px;padding:10px 12px;display:grid;gap:4px}.msgs .m small{color:var(--brume,#9a948c)}.msgs .m img{width:100%;max-height:220px;object-fit:cover;border-radius:8px}.msgs .m.nv{border-color:var(--orange)}.msgs .m.nv small b{color:var(--orange)}#t-suivi.pt::after{content:'';position:absolute;top:6px;right:calc(50% - 18px);width:9px;height:9px;border-radius:50%;background:var(--orange)}.lien-ex{background:none;border:0;padding:0;color:var(--orange);text-decoration:underline;font:inherit;cursor:pointer}
 #mc-c[hidden]{display:none}
 .qc{margin-top:8px;display:grid;gap:6px}
 .qc input{width:100%}
@@ -1074,12 +1074,14 @@ section header > .kicker, .bloc header > .kicker { display: none; }
     <div class="espace" id="espace" hidden>
       <p class="note" id="e-msg" aria-live="polite"></p>
       <div id="e-liste"></div>
+      <div id="e-msgs"></div>
       <p class="note" id="e-carte"></p>
       <button type="button" class="lien-ex" id="e-act" hidden>Activer Face ID sur cet appareil</button>
     </div>
     <ul class="garanties"><li><b>Une preuve à chaque étape</b><span>Photo ou document, jamais une simple annonce.</span></li><li><b>Prévenu sur WhatsApp</b><span>Tu reçois un message quand ton colis change d'étape.</span></li><li><b>Paiement par acompte</b><span>Le solde se règle à l'arrivée, avant la remise.</span></li></ul>
     <p class="note" id="s-note">Commande d'exemple. Pour une vraie commande, écris-nous sur WhatsApp avec ta référence.</p>
     <p class="note" id="s-paiem"></p>
+    <div id="s-msgs"></div>
     <div class="rangee"><button class="btn" id="s-pay" type="button" data-pay data-ref="">Payer mon acompte</button><a class="btn ghost" id="s-notif" href="#" target="_blank" rel="noopener">Me prévenir à chaque étape</a><a class="btn ghost" id="s-wa" href="#" target="_blank" rel="noopener">Demander l'état sur WhatsApp</a></div>
   </section>
 
@@ -3229,8 +3231,26 @@ section header > .kicker, .bloc header > .kicker { display: none; }
     if (photoFile && navigator.canShare && navigator.canShare({ files: [photoFile] })) navigator.share({ files: [photoFile], title: 'GOD DID EXPRESS' }).catch(function () {});
     else { $('s-photo-save').click(); toast('Photo enregistrée : envoie-la depuis ta galerie'); }
   });
+  function vuMsg() { try { return Number(localStorage.getItem('gde-msg-vu') || 0); } catch (e) { return 0; } }
+  function dateMsg(t) { var d = new Date(t); return ('0' + d.getDate()).slice(-2) + '/' + ('0' + (d.getMonth() + 1)).slice(-2) + ' ' + ('0' + d.getHours()).slice(-2) + ':' + ('0' + d.getMinutes()).slice(-2); }
+  function rendreMsgs(el, L, marquer) {
+    if (!el) return; L = (L || []).slice(0, 6);
+    if (!L.length) { el.innerHTML = ''; return; }
+    var vu = vuMsg();
+    el.innerHTML = '<div class="kicker">Messages de GOD DID EXPRESS</div><div class="msgs">' + L.map(function (m) {
+      var ph = /^\/api\/img\/[A-Za-z0-9_-]{1,40}(\?v=\d+)?$/.test(m.ph || '') ? '<a href="' + ea(m.ph) + '" target="_blank" rel="noopener"><img src="' + ea(m.ph) + '" alt="Photo du produit" loading="lazy"></a>' : '';
+      return '<div class="m' + (m.t > vu ? ' nv' : '') + '"><small>' + (m.t > vu ? '<b>Nouveau</b> · ' : '') + dateMsg(m.t) + '</small><div>' + h(m.txt) + '</div>' + ph + '</div>';
+    }).join('') + '</div>';
+    if (marquer) { try { localStorage.setItem('gde-msg-vu', String(Math.max.apply(null, L.map(function (m) { return m.t; })))); } catch (e) {} $('t-suivi').classList.remove('pt'); }
+  }
+  /* Point orange sur « Suivi » quand il y a un nouveau message */
+  (function () {
+    var t = cvLire('t'); if (!t || t.replace(/\D/g, '').length < 8) return;
+    fetch('/api/mes-commandes', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ tel: t }) })
+      .then(function (r) { return r.ok ? r.json() : null; }).then(function (j) { if (j && (j.msgs || []).some(function (m) { return m.t > vuMsg(); })) $('t-suivi').classList.add('pt'); }).catch(function () {});
+  })();
   function afficherCmd(v, o, tag) {
-    curOrd = o; var mode = o.mode === 'bateau' ? 'bateau' : 'avion';
+    curOrd = o; rendreMsgs($('s-msgs'), o.msgs, true); if (!o.msgs && v) fetch('/api/cmd/' + encodeURIComponent(v)).then(function (r) { return r.ok ? r.json() : null; }).then(function (j) { if (j && curOrd === o) rendreMsgs($('s-msgs'), j.msgs, true); }).catch(function () {}); var mode = o.mode === 'bateau' ? 'bateau' : 'avion';
     $('s-tag').textContent = tag; rendreSuivi(o.cran);
     if (typeof GS !== 'undefined' && GS && GS.setMode) { GS.setMode(mode); Array.prototype.forEach.call(document.querySelectorAll('[data-hm]'), function (b) { b.classList.toggle('on', b.getAttribute('data-hm') === mode); }); }
     if (typeof GS !== 'undefined' && GS && GS.setOrig) GS.setOrig(o.orig || 'Chine');
@@ -3311,6 +3331,7 @@ section header > .kicker, .bloc header > .kicker { display: none; }
       var src = c.typ === 'stock' ? 'En stock' : 'Importé de ' + c.orig;
       return '<button type="button" class="e-c" data-ref="' + ea(c.ref) + '"><b>' + ea(c.prod) + '</b><span>' + ea(src) + ' · ' + (fini ? 'Livré' : ea(S[Math.max(0, c.cran)][0])) + ' · ' + ea(c.ref) + '</span></button>';
     }).join('');
+    rendreMsgs($('e-msgs'), j.msgs, true);
     var ec = $('e-carte');
     ec.innerHTML = j.carte ? 'Ta carte fidélité : <b>' + ea(j.carte.code) + '</b> · ' + j.carte.achats + ' achat' + (j.carte.achats > 1 ? 's' : '') + ' sur 10.' : '';
   }

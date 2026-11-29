@@ -609,7 +609,9 @@ async function traiter(request, env) {
     }
 
     const finTel = (t) => String(t || '').replace(/\D/g, '').slice(-9);
-    const espaceDe = (L, tel, CA) => ({ carte: (() => { const k = (CA || []).find((x) => finTel(x.tel) === tel); return k ? { code: k.code, achats: k.achats || 0 } : null; })(), nom: (L.find((x) => finTel(x.tel) === tel) || {}).nom || '', cmds: L.filter((x) => finTel(x.tel) === tel).map((x) => ({ ref: x.ref, prod: x.prod, cran: x.cran, typ: x.typ || 'achat', orig: x.orig || 'Chine', maj: x.maj })) });
+    const NOMS_ET = { achat: ['Demande reçue', 'Devis envoyé', 'Acompte reçu', 'Acheté chez le fournisseur', 'En transit', 'Arrivé à Kinshasa', 'Livré'], expedition: ['Demande reçue', 'Devis envoyé', 'Acompte reçu', 'Colis reçu chez nous', 'En transit', 'Arrivé à Kinshasa', 'Livré'], stock: ['Commande confirmée', 'Produit préparé', 'Remis au client'] };
+    const ajouterMsgs = async (env2, arr) => { if (!arr.length) return; let M = await lireListe(env2, 'msgs'); M = M.concat(arr).slice(-800); await env2.GDE.put('msgs', JSON.stringify(M)); };
+    const espaceDe = (L, tel, CA, MS) => ({ msgs: (MS || []).filter((m) => m.tel === tel).slice(-15).reverse().map((m) => ({ txt: m.txt, t: m.t, ref: m.ref || '', ph: m.ph || '' })), carte: (() => { const k = (CA || []).find((x) => finTel(x.tel) === tel); return k ? { code: k.code, achats: k.achats || 0 } : null; })(), nom: (L.find((x) => finTel(x.tel) === tel) || {}).nom || '', cmds: L.filter((x) => finTel(x.tel) === tel).map((x) => ({ ref: x.ref, prod: x.prod, cran: x.cran, typ: x.typ || 'achat', orig: x.orig || 'Chine', maj: x.maj })) });
     /* Espace client : une référence + le téléphone de la commande donnent toutes les commandes du même client */
     /* Le client valide la photo de son produit, ou demande un changement (référence + téléphone) */
     if (p === '/api/cmd-qc' && request.method === 'POST') {
@@ -659,7 +661,7 @@ async function traiter(request, env) {
       const ref = String(b.ref || '').toUpperCase().replace(/[^A-Z0-9-]/g, ''), tel = finTel(b.tel);
       const L = await cmdsEtDemandes(env);
       if (tel.length < 8 || !L.some((x) => finTel(x.tel) === tel) || (ref && !L.some((x) => x.ref === ref && finTel(x.tel) === tel))) return json({ erreur: 'Aucune commande avec ce numéro.' }, 404);
-      return json(espaceDe(L, tel, await lireListe(env, 'cartes')));
+      return json(espaceDe(L, tel, await lireListe(env, 'cartes'), await lireListe(env, 'msgs')));
     }
 
     if (p === '/api/client/defi' && request.method === 'POST') {
@@ -689,7 +691,7 @@ async function traiter(request, env) {
       let K = []; try { const t = await env.GDE.get('cpk'); K = t ? JSON.parse(t) : []; } catch (e) { K = []; }
       const k = Array.isArray(K) ? K.find((x) => x.id === b.id) : null;
       if (!k || !(await pkVerifier(env, request, b, K))) return json({ erreur: 'Face ID refusé' }, 401);
-      return json(espaceDe(await cmdsEtDemandes(env), k.tel, await lireListe(env, 'cartes')));
+      return json(espaceDe(await cmdsEtDemandes(env), k.tel, await lireListe(env, 'cartes'), await lireListe(env, 'msgs')));
     }
 
     /* Position d'un colis par sa référence (public, limité) : seulement prénom, produit, étape */
@@ -701,7 +703,7 @@ async function traiter(request, env) {
       await env.GDE.put(k, String(n + 1), { expirationTtl: 600 });
       const c = (await cmdsEtDemandes(env)).find((x) => x.ref === mm[1].toUpperCase());
       if (!c) return json({ erreur: 'Référence introuvable' }, 404);
-      return json({ ref: c.ref, nom: c.nom, prod: c.prod, cran: c.cran, mode: c.mode, orig: c.orig || 'Chine', typ: c.typ || 'achat', ou: c.ou || '', arr: c.arr, maj: c.maj, pr: c.pr || [], dts: c.dts || [], qc: ((await lireQc(env))[c.ref] || {}).c || '', pay: (await lireListe(env, 'paiements')).filter((x) => x.ref === c.ref).slice(-1).map((x) => ({ st: x.st, montant: x.montant }))[0] || null });
+      return json({ msgs: (await lireListe(env, 'msgs')).filter((m) => m.ref === c.ref).slice(-10).reverse().map((m) => ({ txt: m.txt, t: m.t, ph: m.ph || '' })), ref: c.ref, nom: c.nom, prod: c.prod, cran: c.cran, mode: c.mode, orig: c.orig || 'Chine', typ: c.typ || 'achat', ou: c.ou || '', arr: c.arr, maj: c.maj, pr: c.pr || [], dts: c.dts || [], qc: ((await lireQc(env))[c.ref] || {}).c || '', pay: (await lireListe(env, 'paiements')).filter((x) => x.ref === c.ref).slice(-1).map((x) => ({ st: x.st, montant: x.montant }))[0] || null });
     }
 
     /* Tout ce qui suit demande d'être connecté */
@@ -778,7 +780,9 @@ async function traiter(request, env) {
         code: String(c.code || '').toUpperCase(), nom: txt(c.nom, 40), achats: Math.max(0, Math.min(999, Math.round(nombre(c.achats)))), maj: nombre(c.maj, Date.now()),
         tel: txt(c.tel, 30), parrain: String(c.parrain || '').toUpperCase().replace(/[^A-Z0-9-]/g, '').slice(0, 30), parr: Math.max(0, Math.min(999, Math.round(nombre(c.parr)))), util: Math.max(0, Math.min(99999, Math.round(nombre(c.util)))), bonus: c.bonus === true,
       })).filter((c) => /^[A-Z0-9-]{4,30}$/.test(c.code) && !vues.has(c.code) && vues.add(c.code));
+      const avantC = await lireListe(env, 'cartes');
       await env.GDE.put('cartes', JSON.stringify(propre));
+      await ajouterMsgs(env, propre.filter((c) => c.tel && finTel(c.tel).length >= 8 && !avantC.some((x) => x.code === c.code)).map((c) => ({ id: Date.now().toString(36) + Math.random().toString(36).slice(2, 5), tel: finTel(c.tel), ref: '', txt: 'Ta carte de membre GOD DID EXPRESS est prête : ' + c.code + '. Entre ce numéro dans la section Fidélité.', t: Date.now(), auto: true })));
       return json({ cartes: propre });
     }
 
@@ -822,6 +826,13 @@ async function traiter(request, env) {
       await env.GDE.put('parts', JSON.stringify(propre)); return json({ parts: propre });
     }
     if (p === '/api/cmds' && request.method === 'GET') return json({ cmds: await lireListe(env, 'cmds'), qc: await lireQc(env) });
+    if (p === '/api/msg' && request.method === 'POST') {
+      let b; try { b = await lireObjet(request); } catch (e) { return json({ erreur: 'Requête invalide' }, 400); }
+      const tl = finTel(b.tel), tx = txt(b.txt, 400);
+      if (tl.length < 8 || !tx) return json({ erreur: 'Numéro ou message manquant.' }, 400);
+      await ajouterMsgs(env, [{ id: Date.now().toString(36) + Math.random().toString(36).slice(2, 5), tel: tl, ref: String(b.ref || '').toUpperCase().replace(/[^A-Z0-9-]/g, '').slice(0, 30), txt: tx, t: Date.now(), auto: false }]);
+      return json({ ok: true });
+    }
     if (p === '/api/cmds' && request.method === 'PUT') {
       let b; try { b = await lireObjet(request); } catch (e) { return json({ erreur: 'Requête invalide' }, 400); }
       const vues = new Set(), dt = (v) => (/^\d{4}-\d{2}-\d{2}$/.test(String(v || '')) ? String(v) : '');
@@ -829,7 +840,15 @@ async function traiter(request, env) {
         ref: String(c.ref || '').toUpperCase().replace(/[^A-Z0-9-]/g, ''), nom: txt(c.nom, 40), tel: txt(c.tel, 30), prod: txt(c.prod, 100),
         cran: Math.max(0, Math.min(7, Math.round(nombre(c.cran)))), mode: c.mode === 'bateau' ? 'bateau' : 'avion', orig: ['Chine', 'Dubaï', 'Istanbul', 'Stock'].includes(c.orig) ? c.orig : 'Chine', typ: c.typ === 'expedition' ? 'expedition' : c.typ === 'stock' ? 'stock' : 'achat', ou: txt(c.ou, 80), code: txt(c.code, 30).toUpperCase().replace(/[^A-Z0-9_-]/g, ''), total: Math.max(0, Math.min(1e6, nombre(c.total))), att: Math.max(0, Math.min(1e6, nombre(c.att))), paye: Math.max(0, Math.min(1e6, nombre(c.paye))), arr: dt(c.arr), maj: dt(c.maj) || new Date().toISOString().slice(0, 10), pr: (Array.isArray(c.pr) ? c.pr : []).slice(0, 8).map((x) => (typeof x === 'string' && /^\/api\/img\/[A-Za-z0-9_-]{1,40}(\?v=\d+)?$/.test(x) ? x : '')), dts: (Array.isArray(c.dts) ? c.dts : []).slice(0, 8).map((x) => dt(x)),
       })).filter((c) => /^[A-Z0-9-]{4,30}$/.test(c.ref) && !vues.has(c.ref) && vues.add(c.ref));
+      const avant = await lireListe(env, 'cmds'), auto = [];
+      propre.forEach((c) => {
+        const o = avant.find((x) => x.ref === c.ref), tl = finTel(c.tel); if (!o || tl.length < 8) return;
+        const noms = NOMS_ET[c.typ] || NOMS_ET.achat;
+        if (c.cran > o.cran) auto.push({ id: Date.now().toString(36) + Math.random().toString(36).slice(2, 5), tel: tl, ref: c.ref, txt: c.cran >= noms.length ? 'Ta commande ' + c.ref + ' est terminée. Merci !' : 'Ta commande ' + c.ref + ' avance : ' + noms[c.cran] + '.', t: Date.now(), auto: true });
+        (c.pr || []).forEach((u, i) => { if (u && !(o.pr || [])[i]) auto.push({ id: Date.now().toString(36) + Math.random().toString(36).slice(2, 5) + i, tel: tl, ref: c.ref, txt: 'Nouvelle photo ou preuve ajoutée à ta commande ' + c.ref + ' : ' + (noms[i] || 'étape') + '.', ph: u, t: Date.now(), auto: true }); });
+      });
       await env.GDE.put('cmds', JSON.stringify(propre));
+      await ajouterMsgs(env, auto);
       return json({ cmds: propre });
     }
 
