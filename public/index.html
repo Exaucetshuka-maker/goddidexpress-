@@ -857,6 +857,7 @@ section header > .kicker, .bloc header > .kicker { display: none; }
       <button class="btn" id="dm-ok" type="button">Envoyer ma demande</button>
       <p class="note" id="dm-msg" aria-live="polite" style="margin:0"></p>
     </div>
+    <div class="carte" id="cm-dernier" hidden style="margin:0 0 14px;display:none;justify-content:space-between;align-items:center;gap:10px"><div><div class="note">Ta dernière commande</div><b id="cm-dernier-ref"></b></div><button class="btn ghost mini" type="button" id="cm-dernier-go">Suivre</button></div>
     <form id="form-cmd" autocomplete="on">
       <div class="duo">
         <div class="champ"><label for="o-nom">Votre nom</label><input id="o-nom" name="nom" required placeholder="Ex. Marie"></div>
@@ -869,7 +870,8 @@ section header > .kicker, .bloc header > .kicker { display: none; }
           <select id="o-cat" required></select></div>
       </div>
       <div class="champ"><label for="o-desc">Produit recherché</label>
-        <textarea id="o-desc" required placeholder="Marque, modèle, taille, couleur, lien du produit. Vous pourrez envoyer la photo dans WhatsApp."></textarea></div>
+        <textarea id="o-desc" required placeholder="Marque, modèle, taille, couleur…"></textarea></div>
+      <div class="champ"><label for="o-lien">Lien du produit (facultatif)</label><input id="o-lien" inputmode="url" maxlength="300" placeholder="https://…"></div>
       <div class="duo">
         <div class="champ"><label for="o-qte">Quantité</label><input id="o-qte" type="number" min="1" value="1" inputmode="numeric"></div>
         <div class="champ"><label for="o-budget">Budget total en USD (facultatif)</label><input id="o-budget" type="number" min="0" step="1" inputmode="decimal" placeholder="Ex. 120"></div>
@@ -1610,6 +1612,7 @@ section header > .kicker, .bloc header > .kicker { display: none; }
     var b = parseFloat($('o-budget').value);
     var ac = b > 0 ? usd(b / 2) + ' sur ' + usd(b) : 'selon devis';
     var mdE = document.querySelector('input[name="o-mode"]:checked'), mode = mdE && mdE.value === 'bateau' ? 'bateau' : 'avion';
+    var lien = ($('o-lien').value || '').trim(); if (lien && !/^https?:\/\//i.test(lien)) lien = 'https://' + lien;
     var promo = $('o-promo').value.trim().toUpperCase(), pp = (typeof promoPct === 'function' ? promoPct(promo) : 0), tot = b > 0 ? Math.round(b * (1 - pp / 100) * 100) / 100 : 0, ac0 = tot ? Math.round(tot / 2 * 100) / 100 : 0;
     var tx = desc + '\nCatégorie : ' + cat + '\nQuantité : ' + qte + '\nLivraison : ' + commune + '\nTransport : ' + (mode === 'bateau' ? 'Bateau' : 'Avion') + '\nAcompte par : ' + pay + (b > 0 ? '\nBudget : ' + usd(b) : '') + (pp ? '\nPromo ' + promo + ' −' + pp + ' %' : '') + ($('o-membre').value.trim() ? '\nMembre : ' + $('o-membre').value.trim().toUpperCase() : '');
     var bt = e.submitter || document.querySelector('#form-cmd [type=submit]'), t0 = bt ? bt.textContent : ''; if (bt) { bt.disabled = true; bt.textContent = 'Envoi…'; }
@@ -1627,7 +1630,7 @@ section header > .kicker, .bloc header > .kicker { display: none; }
     var sc = $('sceau'); sc.classList.remove('frappe'); void sc.offsetWidth; sc.classList.add('frappe');
     $('etiquette').scrollIntoView({ behavior: smooth ? 'smooth' : 'auto', block: 'start' });
     }
-    fetch('/api/demande', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ nom: nom, tel: tel, txt: tx.slice(0, 590), qte: qte, bud: b > 0 ? String(b) : '', mode: mode, commande: true, tot: tot, ac: ac0 }) })
+    fetch('/api/demande', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ nom: nom, tel: tel, txt: tx.slice(0, 590), qte: qte, bud: b > 0 ? String(b) : '', lien: lien, mode: mode, commande: true, tot: tot, ac: ac0 }) })
       .then(function (r) { return r.json().then(function (j) { return { ok: r.ok, j: j }; }); })
       .then(function (x) {
         if (bt) { bt.disabled = false; bt.textContent = t0; }
@@ -3236,13 +3239,20 @@ section header > .kicker, .bloc header > .kicker { display: none; }
   window.addEventListener('offline', majHL);
   window.addEventListener('online', function () { majHL(); toast('Connexion revenue'); });
   majHL();
-  var BR = ['o-nom', 'o-tel', 'o-commune', 'o-cat', 'o-desc', 'o-qte', 'o-budget', 'o-pay', 'o-promo', 'o-membre'];
+  var BR = ['o-nom', 'o-tel', 'o-commune', 'o-cat', 'o-desc', 'o-lien', 'o-qte', 'o-budget', 'o-pay', 'o-promo', 'o-membre'];
   function sauveBr() { var d = {}; BR.forEach(function (i) { d[i] = $(i).value; }); try { localStorage.setItem('gde-brouillon', JSON.stringify(d)); } catch (e) {} }
   try {
     var dbr = JSON.parse(localStorage.getItem('gde-brouillon') || 'null');
     if (dbr) BR.forEach(function (i) { if (dbr[i]) $(i).value = dbr[i]; });
     majAcompte();
   } catch (e) {}
+  try {
+    var cn = localStorage.getItem('gde-cv-n'), ct = localStorage.getItem('gde-cv-t'), cr2 = localStorage.getItem('gde-cv-r');
+    if (cn && !$('o-nom').value) $('o-nom').value = cn;
+    if (ct && !$('o-tel').value) $('o-tel').value = ct;
+    if (cr2) { $('cm-dernier-ref').textContent = cr2; $('cm-dernier').hidden = false; $('cm-dernier').style.display = 'flex'; }
+  } catch (e) {}
+  $('cm-dernier-go').addEventListener('click', function () { var r = $('cm-dernier-ref').textContent; show('suivi', true); $('s-code').value = r; chercherCmd(r); });
   $('form-cmd').addEventListener('input', sauveBr);
   $('form-cmd').addEventListener('change', sauveBr);
   $('form-cmd').addEventListener('submit', function () {
