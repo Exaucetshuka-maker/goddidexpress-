@@ -1050,9 +1050,9 @@ section header > .kicker, .bloc header > .kicker { display: none; }
     <p class="note" id="s-vide">Tape ta référence, ou le téléphone que tu as donné à la commande.</p>
     <p class="note" id="e-fidp" hidden><button type="button" class="lien-ex" id="e-fid">Voir mes commandes avec Face ID</button></p>
     <div class="holo">
-      <canvas class="globe" id="g-suivi" role="img" aria-label="Globe holographique : position de ton colis entre son pays de départ et Kinshasa"></canvas>
+      <canvas class="globe" id="g-suivi" hidden style="display:none" role="img" aria-label="Globe holographique : position de ton colis entre son pays de départ et Kinshasa"></canvas>
       <div class="holo-top"><span>GOD DID EXPRESS · SUIVI</span><span class="pastille" id="holo-tag">Exemple</span></div>
-      <div class="holo-mode" role="group" aria-label="Mode de transport"><button type="button" class="on" data-hm="avion">Avion</button><button type="button" data-hm="bateau">Bateau</button></div>
+      <div class="holo-mode" hidden style="display:none" role="group" aria-label="Mode de transport"><button type="button" class="on" data-hm="avion">Avion</button><button type="button" data-hm="bateau">Bateau</button></div>
       <div class="holo-bas">
         <div class="holo-pct"><span id="holo-pct">0</span><small>%</small></div>
         <div class="holo-txt"><b id="holo-etape">En transit</b><span id="holo-sub"></span><span id="holo-km"></span></div>
@@ -1723,6 +1723,7 @@ section header > .kicker, .bloc header > .kicker { display: none; }
     $('s-voie').innerHTML = '<span class="kicker">' + (cran >= N ? (ST ? 'Remis' : 'Colis livré') : cran < 0 ? 'Suivi' : 'Étape en cours') + (ST ? ' · produit en stock' : '') + '</span><b>' + cur + '</b><span class="note">' + (cran >= N ? 'Merci pour ta confiance.' : cran < 0 ? 'Demande son état sur WhatsApp.' : 'Preuve : ' + ETAPES[cran][1]) + '</span>';
     if (typeof GS !== 'undefined' && GS) GS.setStep(cran);
     $('holo-tag').textContent = $('s-tag').textContent;
+    $('holo-pct').textContent = cran >= N ? 100 : cran <= 0 ? 0 : Math.round(cran / N * 100); $('holo-km').textContent = '';
     $('holo-etape').textContent = cran >= N ? 'Livré ✓' : cran < 0 ? 'Référence non reliée' : ETAPES[cran][0];
     $('holo-sub').textContent = cran >= N ? 'Merci pour ta confiance.' : cran < 0 ? 'Demande son état sur WhatsApp.' : 'Étape ' + (cran + 1) + ' sur ' + N + ' · preuve : ' + ETAPES[cran][1].toLowerCase();
     requestAnimationFrame(function () { requestAnimationFrame(function () {
@@ -2859,7 +2860,7 @@ section header > .kicker, .bloc header > .kicker { display: none; }
   })();
 
   rendreChips(); rendreGrille(); majBarre();
-  GH = makeGlobe($('g-home'), 'home'); GS = (window.makeHolo && makeHolo($('g-suivi'), { onProgress: function (p, km) { $('holo-pct').textContent = p; $('holo-km').textContent = km > 0 ? km.toLocaleString('fr-FR') + ' km restants (exemple de trajet)' : 'Arrivé à destination'; } })) || makeGlobe($('g-suivi'), 'suivi'); if (GS) GS.setStep(curCran);
+  GH = makeGlobe($('g-home'), 'home'); GS = (window.makeHolo && makeHolo($('g-suivi'), { onProgress: function () {} })) || makeGlobe($('g-suivi'), 'suivi'); if (GS) GS.setStep(curCran);
 
   /* Pied */
   $('num-copy').addEventListener('click', function () { copy(TELTXT); });
