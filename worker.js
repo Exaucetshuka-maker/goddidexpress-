@@ -703,7 +703,7 @@ async function traiter(request, env) {
       await env.GDE.put(k, String(n + 1), { expirationTtl: 600 });
       const c = (await cmdsEtDemandes(env)).find((x) => x.ref === mm[1].toUpperCase());
       if (!c) return json({ erreur: 'Référence introuvable' }, 404);
-      return json({ msgs: (await lireListe(env, 'msgs')).filter((m) => m.ref === c.ref).slice(-10).reverse().map((m) => ({ txt: m.txt, t: m.t, ph: m.ph || '' })), ref: c.ref, total: Number(c.total) || 0, paye: Number(c.paye) || 0, att: Number(c.att) || 0, nom: c.nom, prod: c.prod, cran: c.cran, mode: c.mode, orig: c.orig || 'Chine', typ: c.typ || 'achat', ou: c.ou || '', arr: c.arr, maj: c.maj, pr: c.pr || [], dts: c.dts || [], qc: ((await lireQc(env))[c.ref] || {}).c || '', pay: (await lireListe(env, 'paiements')).filter((x) => x.ref === c.ref).slice(-1).map((x) => ({ st: x.st, montant: x.montant }))[0] || null });
+      return json({ msgs: (await lireListe(env, 'msgs')).filter((m) => m.ref === c.ref).slice(-10).reverse().map((m) => ({ txt: m.txt, t: m.t, ph: m.ph || '' })), ref: c.ref, total: Number(c.total) || 0, paye: Number(c.paye) || 0, att: Number(c.att) || 0, nom: c.nom, prod: c.prod, cran: c.cran, mode: c.mode, orig: c.orig || 'Chine', typ: c.typ || 'achat', ou: c.ou || '', arr: c.arr, maj: c.maj, pr: c.pr || [], dts: c.dts || [], qc: ((await lireQc(env))[c.ref] || {}).c || '', pays: (await lireListe(env, 'paiements')).filter((x) => x.ref === c.ref).slice(-8).reverse().map((x) => ({ montant: x.montant, op: x.op || '', t: x.t, st: x.st })), pay: (await lireListe(env, 'paiements')).filter((x) => x.ref === c.ref).slice(-1).map((x) => ({ st: x.st, montant: x.montant }))[0] || null });
     }
 
     /* Tout ce qui suit demande d'être connecté */

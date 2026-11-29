@@ -3285,6 +3285,14 @@ section header > .kicker, .bloc header > .kicker { display: none; }
       l.push('<div style="display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:6px"><div><div class="note">Total</div><b>' + usd(t) + '</b></div><div><div class="note">Payé</div><b style="color:var(--ok,#3ecf8e)">' + usd(p) + '</b></div><div><div class="note">Reste</div><b style="color:' + (reste ? 'var(--orange)' : 'var(--ok,#3ecf8e)') + '">' + (reste ? usd(reste) : 'Soldé ✓') + '</b></div></div>');
       l.push('<div style="height:6px;border-radius:3px;background:#2a2826;margin-top:6px;overflow:hidden"><div style="height:100%;width:' + Math.min(100, Math.round(p / t * 100)) + '%;background:var(--orange)"></div></div>');
     }
+    if (o.pays && o.pays.length) {
+      l.push('<div class="note" style="margin-top:10px">Mes paiements</div>');
+      o.pays.forEach(function (x) {
+        var st = x.st === 'ok' ? '✓ Confirmé' : (x.st === 'non' ? '✗ Refusé' : '⏳ En vérification');
+        var d = x.t ? new Date(x.t).toLocaleDateString('fr-FR', { day: 'numeric', month: 'short' }) : '';
+        l.push('<div class="rang" style="justify-content:space-between;padding:6px 0;border-top:1px solid #2a2826"><span>' + h(d + (x.op ? ' · ' + x.op : '')) + '</span><span style="margin-left:12px;text-align:right"><b>' + usd(Number(x.montant) || 0) + '</b> <span class="note">' + st + '</span></span></div>');
+      });
+    }
     var E = etapesCour(), N2 = E.length, cr = Number(o.cran);
     if (cr >= 0 && cr + 1 < N2) l.push('<div class="note" style="margin-top:6px">Ensuite : <b>' + iconeEtape(E[cr + 1][0], o.mode) + ' ' + h(E[cr + 1][0]) + '</b></div>');
     var rf = o.ref || ($('s-ref') ? $('s-ref').textContent : '');
