@@ -3276,6 +3276,18 @@ section header > .kicker, .bloc header > .kicker { display: none; }
     if (/pr[ée]par/.test(n)) return '📦';
     return '📍';
   }
+  document.addEventListener('click', function (e) {
+    var b = e.target.closest('[data-recu]'); if (!b) return;
+    var r; try { r = JSON.parse(b.getAttribute('data-recu')); } catch (x) { return; }
+    var dt = r.t ? new Date(r.t).toLocaleDateString('fr-FR', { day: 'numeric', month: 'long', year: 'numeric' }) : '';
+    var tx = 'REÇU DE PAIEMENT — GOD DID EXPRESS\nCommande : ' + r.ref + (r.prod ? '\nProduit : ' + r.prod : '') + '\nDate : ' + dt + '\nMontant : ' + usd(r.m) + (r.op ? '\nPayé par : ' + r.op : '') + '\nStatut : confirmé ✓\ngoddidexpress.com';
+    ouvrir('<div class="sheet-tete"><div><div class="kicker">Paiement</div><h3 id="sheet-titre" style="font-size:20px;margin-top:4px">Reçu de paiement</h3></div><button class="btn ghost mini" type="button" data-close>Fermer</button></div><pre style="white-space:pre-wrap;font:inherit;margin:10px 0">' + h(tx) + '</pre><div class="rangee"><button class="btn mini" type="button" data-recu-cp="' + ea(tx) + '">Copier / partager</button></div>');
+  });
+  document.addEventListener('click', function (e) {
+    var b = e.target.closest('[data-recu-cp]'); if (!b) return; var tx = b.getAttribute('data-recu-cp');
+    if (navigator.share) navigator.share({ title: 'Reçu GOD DID EXPRESS', text: tx }).catch(function () {});
+    else if (navigator.clipboard) navigator.clipboard.writeText(tx).then(function () { toast('Reçu copié'); }).catch(function () { toast('Copie impossible'); });
+  });
   var VOIX = '';
   document.addEventListener('click', function (e) {
     if (!e.target.closest('[data-ecoute]') || !window.speechSynthesis) return;
@@ -3312,7 +3324,8 @@ section header > .kicker, .bloc header > .kicker { display: none; }
       o.pays.forEach(function (x) {
         var st = x.st === 'ok' ? '✓ Confirmé' : (x.st === 'non' ? '✗ Refusé' : '⏳ En vérification');
         var d = x.t ? new Date(x.t).toLocaleDateString('fr-FR', { day: 'numeric', month: 'short' }) : '';
-        l.push('<div class="rang" style="justify-content:space-between;padding:6px 0;border-top:1px solid #2a2826"><span>' + h(d + (x.op ? ' · ' + x.op : '')) + '</span><span style="margin-left:12px;text-align:right"><b>' + usd(Number(x.montant) || 0) + '</b> <span class="note">' + st + '</span></span></div>');
+        var rc = x.st === 'ok' ? ' <button class="btn ghost mini" type="button" style="padding:2px 8px" data-recu="' + ea(JSON.stringify({ ref: o.ref || '', prod: o.prod || '', op: x.op || '', m: Number(x.montant) || 0, t: x.t || 0 })) + '">Reçu</button>' : '';
+        l.push('<div class="rang" style="justify-content:space-between;padding:6px 0;border-top:1px solid #2a2826"><span>' + h(d + (x.op ? ' · ' + x.op : '')) + '</span><span style="margin-left:12px;text-align:right"><b>' + usd(Number(x.montant) || 0) + '</b> <span class="note">' + st + '</span>' + rc + '</span></div>');
       });
     }
     var E = etapesCour(), N2 = E.length, cr = Number(o.cran);
@@ -3322,6 +3335,8 @@ section header > .kicker, .bloc header > .kicker { display: none; }
       (cr >= N2 ? '<button class="btn mini" type="button" data-ask="' + ea('Mon avis sur la commande ' + rf + ' : ') + '">Donner mon avis</button>' : '<button class="btn ghost mini" type="button" data-ask="' + ea('Adresse de livraison pour ' + rf + ' : commune, quartier, avenue, numéro, point de repère.') + '">Mon adresse de livraison</button>') +
       '<button class="btn ghost mini" type="button" data-partage="' + ea(rf) + '">Partager le suivi</button>' +
       '<button class="btn ghost mini" type="button" data-ask="' + ea('Problème avec ma commande ' + rf + ' : ') + '">🛠️ Un problème ?</button>' +
+      '<a class="btn ghost mini" href="tel:+' + WA + '">☎️ Appeler</a>' +
+      '<button class="btn ghost mini" type="button" data-ask="' + ea('Merci de me rappeler pour la commande ' + rf + '. Mon numéro et le meilleur moment : ') + '">📞 Me rappeler</button>' +
       (window.speechSynthesis ? '<button class="btn ghost mini" type="button" data-ecoute="1" aria-label="Écouter le statut de ma commande">🔊 Écouter</button>' : '') + '</div>');
     var nomEt = cr >= N2 ? 'livrée' : (cr >= 0 && E[cr] ? E[cr][0] : '');
     VOIX = 'Commande ' + String(rf).replace(/-/g, ' ') + '. ' + (o.prod ? o.prod + '. ' : '') + (nomEt ? (cr >= N2 ? 'Ta commande est livrée. ' : 'Étape actuelle : ' + nomEt + '. ') : '') + (ou ? ou.replace(/\s*\$/g, ' dollars').replace(/[^\p{L}\p{N}\s.,'’:!?-]/gu, '').replace(/\s+/g, ' ') + ' ' : '') + (t > 0 ? 'Total ' + Math.round(t) + ' dollars. Payé ' + Math.round(p) + ' dollars. ' + (reste ? 'Reste ' + Math.round(reste) + ' dollars.' : 'Tout est payé.') : '');
