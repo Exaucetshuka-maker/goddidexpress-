@@ -338,7 +338,7 @@ async function servirPageAvecEtat(request, env) {
 /* Commandes suivies + demandes validées sur le site pas encore transformées en commande (étape 1 : demande reçue) */
 async function cmdsEtDemandes(env) {
   const L = await lireListe(env, 'cmds'), D = await lireListe(env, 'demandes');
-  D.forEach((d) => { if (d.ref && !L.some((x) => x.ref === d.ref)) L.push({ ref: d.ref, nom: d.nom, tel: d.tel, prod: String(d.txt || 'Commande').split('\n').filter((s) => s && !/^Bonjour|^Merci|^Total|^Acompte|^Code /.test(s)).slice(0, 2).join(', ').slice(0, 90) || 'Commande', cran: 0, mode: 'avion', orig: 'Chine', typ: 'achat', total: Number(d.tot) || 0, att: Number(d.ac) || 0, maj: new Date(d.t || Date.now()).toISOString().slice(0, 10), pr: [], dts: [] }); });
+  D.forEach((d) => { if (d.ref && !L.some((x) => x.ref === d.ref)) L.push({ ref: d.ref, nom: d.nom, tel: d.tel, prod: String(d.txt || 'Commande').split('\n').filter((s) => s && !/^Bonjour|^Merci|^Total|^Acompte|^Code |^Catégorie|^Quantité|^Livraison|^Budget|^Promo|^Membre|^Transport/.test(s)).slice(0, 2).join(', ').slice(0, 90) || 'Commande', cran: 0, mode: d.mode === 'bateau' ? 'bateau' : 'avion', orig: 'Chine', typ: 'achat', total: Number(d.tot) || 0, att: Number(d.ac) || 0, maj: new Date(d.t || Date.now()).toISOString().slice(0, 10), pr: [], dts: [] }); });
   return L;
 }
 async function lireQc(env) { try { const t = await env.GDE.get('qc'); const o = t ? JSON.parse(t) : {}; return o && typeof o === 'object' && !Array.isArray(o) ? o : {}; } catch (e) { return {}; } }
@@ -539,7 +539,7 @@ async function traiter(request, env) {
       const L = await lireListe(env, 'demandes');
       let ref = ''; if (b.commande === true) { const al = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789', d0 = new Date(), yy = String(d0.getFullYear()).slice(2) + String(d0.getMonth() + 1).padStart(2, '0'); for (let z = 0; z < 20; z++) { ref = 'GDE-' + yy + '-' + Array.from(crypto.getRandomValues(new Uint8Array(4)), (v) => al[v % al.length]).join(''); if (!L.some((x) => x.ref === ref)) break; } }
       const tot = b.commande === true ? Math.max(0, Math.min(1e6, Math.round(Number(b.tot) * 100) / 100 || 0)) : 0, ac = b.commande === true ? Math.max(0, Math.min(tot || 1e6, Math.round(Number(b.ac) * 100) / 100 || 0)) : 0;
-      L.push({ id, nom, tel, txt: tx, lien, photo, qte, bud, mar, pre, voy, act, freq, ref, tot, ac, t: Date.now(), vu: false });
+      L.push({ id, nom, tel, txt: tx, mode: b.mode === 'bateau' ? 'bateau' : 'avion', lien, photo, qte, bud, mar, pre, voy, act, freq, ref, tot, ac, t: Date.now(), vu: false });
       await env.GDE.put('demandes', JSON.stringify(L.slice(-300))); return json({ ok: true, ref });
     }
     /* Votes du catalogue communautaire : un vote par personne et par produit */

@@ -878,6 +878,12 @@ section header > .kicker, .bloc header > .kicker { display: none; }
         <div class="champ"><label for="o-promo">Code promo (facultatif)</label><input id="o-promo" autocomplete="off" style="text-transform:uppercase"></div>
         <div class="champ"><label for="o-membre">Code membre (facultatif)</label><input id="o-membre" autocomplete="off" style="text-transform:uppercase" placeholder="Ex. MARIE-4K2"></div>
       </div>
+      <div class="champ"><label>Transport</label>
+        <div class="duo" role="radiogroup" aria-label="Transport">
+          <label class="carte" style="display:flex;gap:8px;align-items:flex-start;padding:10px;cursor:pointer"><input type="radio" name="o-mode" value="avion" checked style="margin-top:3px;width:auto;flex:none;min-height:0;padding:0"><span><b>✈️ Avion</b><br><span class="note">Plus rapide, plus cher</span></span></label>
+          <label class="carte" style="display:flex;gap:8px;align-items:flex-start;padding:10px;cursor:pointer"><input type="radio" name="o-mode" value="bateau" style="margin-top:3px;width:auto;flex:none;min-height:0;padding:0"><span><b>🚢 Bateau</b><br><span class="note">Moins cher, plus long</span></span></label>
+        </div>
+        <p class="note" style="margin:4px 0 0">Le devis confirme le prix et la date d'arrivée pour ton choix.</p></div>
       <div class="champ"><label for="o-pay">Paiement de l'acompte</label>
         <select id="o-pay">
           <option>Airtel Money</option><option>Orange Money</option><option>M-Pesa</option><option>Africell Money</option><option>Espèces</option>
@@ -1603,8 +1609,9 @@ section header > .kicker, .bloc header > .kicker { display: none; }
     var desc = $('o-desc').value.trim(), qte = $('o-qte').value || '1', pay = $('o-pay').value;
     var b = parseFloat($('o-budget').value);
     var ac = b > 0 ? usd(b / 2) + ' sur ' + usd(b) : 'selon devis';
+    var mdE = document.querySelector('input[name="o-mode"]:checked'), mode = mdE && mdE.value === 'bateau' ? 'bateau' : 'avion';
     var promo = $('o-promo').value.trim().toUpperCase(), pp = (typeof promoPct === 'function' ? promoPct(promo) : 0), tot = b > 0 ? Math.round(b * (1 - pp / 100) * 100) / 100 : 0, ac0 = tot ? Math.round(tot / 2 * 100) / 100 : 0;
-    var tx = desc + '\nCatégorie : ' + cat + '\nQuantité : ' + qte + '\nLivraison : ' + commune + '\nAcompte par : ' + pay + (b > 0 ? '\nBudget : ' + usd(b) : '') + (pp ? '\nPromo ' + promo + ' −' + pp + ' %' : '') + ($('o-membre').value.trim() ? '\nMembre : ' + $('o-membre').value.trim().toUpperCase() : '');
+    var tx = desc + '\nCatégorie : ' + cat + '\nQuantité : ' + qte + '\nLivraison : ' + commune + '\nTransport : ' + (mode === 'bateau' ? 'Bateau' : 'Avion') + '\nAcompte par : ' + pay + (b > 0 ? '\nBudget : ' + usd(b) : '') + (pp ? '\nPromo ' + promo + ' −' + pp + ' %' : '') + ($('o-membre').value.trim() ? '\nMembre : ' + $('o-membre').value.trim().toUpperCase() : '');
     var bt = e.submitter || document.querySelector('#form-cmd [type=submit]'), t0 = bt ? bt.textContent : ''; if (bt) { bt.disabled = true; bt.textContent = 'Envoi…'; }
     function repli() {
     $('et-ref').textContent = ref; $('et-nom').textContent = nom; $('et-tel').textContent = tel;
@@ -1620,7 +1627,7 @@ section header > .kicker, .bloc header > .kicker { display: none; }
     var sc = $('sceau'); sc.classList.remove('frappe'); void sc.offsetWidth; sc.classList.add('frappe');
     $('etiquette').scrollIntoView({ behavior: smooth ? 'smooth' : 'auto', block: 'start' });
     }
-    fetch('/api/demande', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ nom: nom, tel: tel, txt: tx.slice(0, 590), qte: qte, bud: b > 0 ? String(b) : '', commande: true, tot: tot, ac: ac0 }) })
+    fetch('/api/demande', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ nom: nom, tel: tel, txt: tx.slice(0, 590), qte: qte, bud: b > 0 ? String(b) : '', mode: mode, commande: true, tot: tot, ac: ac0 }) })
       .then(function (r) { return r.json().then(function (j) { return { ok: r.ok, j: j }; }); })
       .then(function (x) {
         if (bt) { bt.disabled = false; bt.textContent = t0; }

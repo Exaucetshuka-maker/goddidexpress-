@@ -1287,7 +1287,7 @@ details > summary { cursor: pointer; font-weight: 600; min-height: 36px; display
     else if (a === 'cmd') {
       if (!d.ref || CMDS.some(function (c) { return c.ref === d.ref; })) return;
       var pr = String(d.txt || 'Commande').split('\n').filter(function (s) { return s && !/^Total/.test(s); }).slice(0, 2).join(', ').slice(0, 90) || 'Commande';
-      var c2 = { ref: d.ref, nom: d.nom, tel: d.tel, prod: pr, cran: 0, mode: 'avion', orig: 'Chine', typ: 'achat', ou: '', arr: '', total: Number(d.tot) || 0, att: Number(d.ac) || 0, paye: 0, maj: '' };
+      var c2 = { ref: d.ref, nom: d.nom, tel: d.tel, prod: pr, cran: 0, mode: d.mode === 'bateau' ? 'bateau' : 'avion', orig: 'Chine', typ: 'achat', ou: '', arr: '', total: Number(d.tot) || 0, att: Number(d.ac) || 0, paye: 0, maj: '' };
       cmTouch(c2); CMDS.unshift(c2); d.vu = true; demDirty = true; marquer(true); rendreCmds(); rendreDem(); infoEtat('Commande créée : ' + d.ref + '. Pense à enregistrer.', 'ok');
     }
     else if (a === 'vu') { d.vu = !d.vu; demDirty = true; marquer(true); rendreDem(); }
