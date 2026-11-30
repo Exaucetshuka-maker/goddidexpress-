@@ -1733,7 +1733,7 @@ section header > .kicker, .bloc header > .kicker { display: none; }
     if (typeof GS !== 'undefined' && GS) GS.setStep(cran);
     $('holo-tag').textContent = $('s-tag').textContent;
     $('holo-pct').textContent = cran >= N ? 100 : cran <= 0 ? 0 : Math.round(cran / N * 100); $('holo-km').textContent = '';
-    $('holo-etape').textContent = cran >= N ? '🚚 Livré ✓' : cran < 0 ? 'Référence non reliée' : iconeEtape(ETAPES[cran][0], curOrd && curOrd.mode) + ' ' + ETAPES[cran][0];
+    $('holo-etape').textContent = cran >= N ? 'Livré ✓' : cran < 0 ? 'Référence non reliée' : ETAPES[cran][0];
     $('holo-sub').textContent = cran >= N ? 'Merci pour ta confiance.' : cran < 0 ? 'Demande son état sur WhatsApp.' : 'Étape ' + (cran + 1) + ' sur ' + N + ' · preuve : ' + ETAPES[cran][1].toLowerCase();
     requestAnimationFrame(function () { requestAnimationFrame(function () {
       var a = $('s-jauge').querySelector('.arc'); if (a) a.setAttribute('stroke-dasharray', (CIRC * fait / N) + ' ' + CIRC);
@@ -1749,7 +1749,7 @@ section header > .kicker, .bloc header > .kicker { display: none; }
         qcb = curOrd.qc === 'ok' ? '<p class="qc-ok">✓ Tu as validé cette photo.</p>' : curOrd.qc === 'non' ? '<p class="qc-non">Tu as demandé un changement. On te répond sur WhatsApp.</p>' :
           '<div class="qc"><p class="note">C\'est bien le produit que tu veux ? Confirme avec ton téléphone.</p><input class="qc-tel" inputmode="tel" placeholder="Ton téléphone" autocomplete="tel" maxlength="30"><div class="rang"><button type="button" class="btn mini" data-qc="ok">Je valide</button><button type="button" class="btn ghost mini" data-qc="non">Je veux un changement</button></div><p class="note qc-msg" aria-live="polite"></p></div>';
       }
-      return '<li class="' + cl + '"><span class="pt">' + pt + '</span><div><h3>' + iconeEtape(e[0], curOrd && curOrd.mode) + ' ' + e[0] + '</h3><div class="preuve">' + pr + '</div>' + pho + qcb + '</div></li>';
+      return '<li class="' + cl + '"><span class="pt">' + pt + '</span><div><h3>' + e[0] + '</h3><div class="preuve">' + pr + '</div>' + pho + qcb + '</div></li>';
     }).join('');
   }
   $('s-etapes').addEventListener('click', function (e) {
@@ -3269,18 +3269,7 @@ section header > .kicker, .bloc header > .kicker { display: none; }
     fetch('/api/mes-commandes', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ tel: t }) })
       .then(function (r) { return r.ok ? r.json() : null; }).then(function (j) { if (j && (j.msgs || []).some(function (m) { return m.t > vuMsg(); })) $('t-suivi').classList.add('pt'); }).catch(function () {});
   })();
-  function iconeEtape(nom, mode) {
-    var n = String(nom || '').toLowerCase();
-    if (/demande|confirm/.test(n)) return '📥';
-    if (/devis/.test(n)) return '📨';
-    if (/acompte|pay/.test(n)) return '💰';
-    if (/achet/.test(n)) return '🛍️';
-    if (/transit|exp[ée]di/.test(n)) return mode === 'bateau' ? '🚢' : '✈️';
-    if (/arriv|colis re/.test(n)) return '📦';
-    if (/livr|remis/.test(n)) return '🚚';
-    if (/pr[ée]par/.test(n)) return '📦';
-    return '📍';
-  }
+  function iconeEtape() { return ''; }
   document.addEventListener('click', function (e) {
     var b = e.target.closest('[data-recu]'); if (!b) return;
     var r; try { r = JSON.parse(b.getAttribute('data-recu')); } catch (x) { return; }
@@ -3323,6 +3312,9 @@ section header > .kicker, .bloc header > .kicker { display: none; }
     if (t > 0) {
       l.push('<div style="display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:6px"><div><div class="note">Total</div><b>' + usd(t) + '</b></div><div><div class="note">Payé</div><b style="color:var(--ok,#3ecf8e)">' + usd(p) + '</b></div><div><div class="note">Reste</div><b style="color:' + (reste ? 'var(--orange)' : 'var(--ok,#3ecf8e)') + '">' + (reste ? usd(reste) : 'Soldé ✓') + '</b></div></div>');
       l.push('<div style="height:6px;border-radius:3px;background:#2a2826;margin-top:6px;overflow:hidden"><div style="height:100%;width:' + Math.min(100, Math.round(p / t * 100)) + '%;background:var(--orange)"></div></div>');
+    }
+    else {
+      l.push('<div style="margin-top:8px;padding:10px 12px;border:1px solid #2a2826;border-radius:6px"><div class="note">Prix</div><b>Dans ton devis</b><div class="note" style="margin-top:2px">' + (Number(o.bud) > 0 ? 'Ton budget indiqué : ' + usd(Number(o.bud)) + '. ' : '') + 'Le prix exact : fournisseur + transport + douane.</div></div>');
     }
     if (o.pays && o.pays.length) {
       l.push('<div class="note" style="margin-top:10px">Mes paiements</div>');
