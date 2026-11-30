@@ -3310,21 +3310,21 @@ section header > .kicker, .bloc header > .kicker { display: none; }
     var E0 = etapesCour(), cr0 = Number(o.cran), liv = cr0 >= E0.length, enAtt = (o.pays || []).filter(function (x) { return x.st === 'attente'; })[0], jj = null;
     if (o.arr && /^\d{4}-\d{2}-\d{2}$/.test(o.arr)) { var dd = new Date(o.arr + 'T12:00:00'), nn = new Date(); nn.setHours(12, 0, 0, 0); jj = Math.round((dd - nn) / 86400000); }
     var ou = '';
-    if (liv) ou = '🚚 Commande livrée. Merci pour ta confiance.';
-    else if (enAtt) ou = '⏳ Ton paiement de ' + usd(Number(enAtt.montant) || 0) + ' est en vérification. On te confirme ici.';
-    else if (t > 0 && reste > 0 && p === 0) ou = '💰 Pour lancer ta commande, il faut régler l\'acompte.';
-    else if (jj !== null && jj < 0) ou = '⚠️ L\'arrivée prévue est dépassée de ' + (-jj) + ' jour' + (-jj > 1 ? 's' : '') + '. On te tient informé ici.';
-    else if (jj === 0) ou = '📦 Ton colis est attendu aujourd\'hui.';
-    else if (jj !== null) ou = (o.mode === 'bateau' ? '🚢' : '✈️') + ' Ton colis arrive dans ' + jj + ' jour' + (jj > 1 ? 's' : '') + '.';
+    if (liv) ou = 'Commande livrée. Merci pour ta confiance.';
+    else if (enAtt) ou = 'Ton paiement de ' + usd(Number(enAtt.montant) || 0) + ' est en vérification. On te confirme ici.';
+    else if (t > 0 && reste > 0 && p === 0) ou = 'Pour lancer ta commande, il faut régler l\'acompte.';
+    else if (jj !== null && jj < 0) ou = 'L\'arrivée prévue est dépassée de ' + (-jj) + ' jour' + (-jj > 1 ? 's' : '') + '. On te tient informé ici.';
+    else if (jj === 0) ou = 'Ton colis est attendu aujourd\'hui.';
+    else if (jj !== null) ou = 'Ton colis arrive dans ' + jj + ' jour' + (jj > 1 ? 's' : '') + '.';
     if (ou && t > 0 && reste > 0 && !liv && !enAtt && p > 0 && jj !== null && jj >= 0) ou += ' Reste à payer : ' + usd(reste) + '.';
     var rf0 = o.ref || ($('s-ref') ? $('s-ref').textContent : '');
     if (o.typ !== 'stock' && cr0 === 5) {
       l.push('<div style="margin-top:6px;padding:12px;border-radius:8px;background:var(--orange);color:#111"><b>🚨 Ton colis est arrivé à Kinshasa !</b>' + (t > 0 && reste > 0 ? '<div style="margin-top:4px">Solde à régler avant la remise : <b>' + usd(reste) + '</b></div>' : '') +
-        '<div class="rangee" style="margin-top:8px;flex-wrap:wrap"><button class="btn mini" type="button" style="background:#111;color:#fff" data-ask="' + ea('Commande ' + rf0 + ' : je viens récupérer mon colis. Jour et heure : ') + '">📦 Je viens le récupérer</button><button class="btn mini" type="button" style="background:#111;color:#fff" data-ask="' + ea('Commande ' + rf0 + ' : livrez-moi à cette adresse (commune, quartier, avenue, numéro, repère) : ') + '">🚚 Livrez-moi</button></div></div>');
+        '<div class="rangee" style="margin-top:8px;flex-wrap:wrap"><button class="btn mini" type="button" style="background:#111;color:#fff" data-ask="' + ea('Commande ' + rf0 + ' : je viens récupérer mon colis. Jour et heure : ') + '">Je viens le récupérer</button><button class="btn mini" type="button" style="background:#111;color:#fff" data-ask="' + ea('Commande ' + rf0 + ' : livrez-moi à cette adresse (commune, quartier, avenue, numéro, repère) : ') + '">Livrez-moi</button></div></div>');
       ou = '';
     }
     if (ou) l.push('<div style="margin-top:6px;padding:10px 12px;border-left:3px solid var(--orange);background:#1d1b19;border-radius:6px;font-weight:600">' + h(ou) + '</div>');
-    if (o.arr && /^\d{4}-\d{2}-\d{2}$/.test(o.arr)) l.push('<div class="note">' + (o.mode === 'bateau' ? '🚢' : '✈️') + ' Arrivée prévue : <b>' + h(dateLongue(o.arr)) + '</b></div>');
+    if (o.arr && /^\d{4}-\d{2}-\d{2}$/.test(o.arr)) l.push('<div class="note">Arrivée prévue : <b>' + h(dateLongue(o.arr)) + '</b></div>');
     if (t > 0) {
       l.push('<div style="display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:6px"><div><div class="note">Total</div><b>' + usd(t) + '</b></div><div><div class="note">Payé</div><b style="color:var(--ok,#3ecf8e)">' + usd(p) + '</b></div><div><div class="note">Reste</div><b style="color:' + (reste ? 'var(--orange)' : 'var(--ok,#3ecf8e)') + '">' + (reste ? usd(reste) : 'Soldé ✓') + '</b></div></div>');
       l.push('<div style="height:6px;border-radius:3px;background:#2a2826;margin-top:6px;overflow:hidden"><div style="height:100%;width:' + Math.min(100, Math.round(p / t * 100)) + '%;background:var(--orange)"></div></div>');
@@ -3332,22 +3332,22 @@ section header > .kicker, .bloc header > .kicker { display: none; }
     if (o.pays && o.pays.length) {
       l.push('<div class="note" style="margin-top:10px">Mes paiements</div>');
       o.pays.forEach(function (x) {
-        var st = x.st === 'ok' ? '✓ Confirmé' : (x.st === 'non' ? '✗ Refusé' : '⏳ En vérification');
+        var st = x.st === 'ok' ? 'Confirmé' : (x.st === 'non' ? 'Refusé' : 'En vérification');
         var d = x.t ? new Date(x.t).toLocaleDateString('fr-FR', { day: 'numeric', month: 'short' }) : '';
         var rc = x.st === 'ok' ? ' <button class="btn ghost mini" type="button" style="padding:2px 8px" data-recu="' + ea(JSON.stringify({ ref: o.ref || '', prod: o.prod || '', op: x.op || '', m: Number(x.montant) || 0, t: x.t || 0 })) + '">Reçu</button>' : '';
         l.push('<div class="rang" style="justify-content:space-between;padding:6px 0;border-top:1px solid #2a2826"><span>' + h(d + (x.op ? ' · ' + x.op : '')) + '</span><span style="margin-left:12px;text-align:right"><b>' + usd(Number(x.montant) || 0) + '</b> <span class="note">' + st + '</span>' + rc + '</span></div>');
       });
     }
     var E = etapesCour(), N2 = E.length, cr = Number(o.cran);
-    if (cr >= 0 && cr + 1 < N2) l.push('<div class="note" style="margin-top:6px">Ensuite : <b>' + iconeEtape(E[cr + 1][0], o.mode) + ' ' + h(E[cr + 1][0]) + '</b></div>');
+    if (cr >= 0 && cr + 1 < N2) l.push('<div class="note" style="margin-top:6px">Ensuite : <b>' + h(E[cr + 1][0]) + '</b></div>');
     var rf = o.ref || ($('s-ref') ? $('s-ref').textContent : '');
-    l.push('<div class="rangee" style="margin-top:10px;flex-wrap:wrap">' +
-      (cr >= N2 ? '<button class="btn mini" type="button" data-ask="' + ea('Mon avis sur la commande ' + rf + ' : ') + '">Donner mon avis</button>' : '<button class="btn ghost mini" type="button" data-ask="' + ea('Adresse de livraison pour ' + rf + ' : commune, quartier, avenue, numéro, point de repère.') + '">Mon adresse de livraison</button>') +
-      '<button class="btn ghost mini" type="button" data-partage="' + ea(rf) + '">Partager le suivi</button>' +
-      '<button class="btn ghost mini" type="button" data-ask="' + ea('Problème avec ma commande ' + rf + ' : ') + '">🛠️ Un problème ?</button>' +
-      '<a class="btn ghost mini" href="tel:+' + WA + '">☎️ Appeler</a>' +
-      '<button class="btn ghost mini" type="button" data-ask="' + ea('Merci de me rappeler pour la commande ' + rf + '. Mon numéro et le meilleur moment : ') + '">📞 Me rappeler</button>' +
-      (window.speechSynthesis ? '<button class="btn ghost mini" type="button" data-ecoute="1" aria-label="Écouter le statut de ma commande">🔊 Écouter</button>' : '') + '</div>');
+    l.push('<div style="margin-top:12px;display:grid;grid-template-columns:repeat(3,1fr);gap:8px">' +
+      (cr >= N2 ? '<button class="btn mini" style="min-height:42px;padding:8px 6px;font-size:13px;width:100%;justify-content:center" type="button" data-ask="' + ea('Mon avis sur la commande ' + rf + ' : ') + '">Mon avis</button>' : '<button class="btn ghost mini" style="min-height:42px;padding:8px 6px;font-size:13px;width:100%;justify-content:center" type="button" data-ask="' + ea('Adresse de livraison pour ' + rf + ' : commune, quartier, avenue, numéro, point de repère.') + '">Adresse</button>') +
+      '<button class="btn ghost mini" style="min-height:42px;padding:8px 6px;font-size:13px;width:100%;justify-content:center" type="button" data-partage="' + ea(rf) + '">Partager</button>' +
+      '<button class="btn ghost mini" style="min-height:42px;padding:8px 6px;font-size:13px;width:100%;justify-content:center" type="button" data-ask="' + ea('Problème avec ma commande ' + rf + ' : ') + '">Aide</button>' +
+      '<a class="btn ghost mini" style="min-height:42px;padding:8px 6px;font-size:13px;width:100%;justify-content:center" href="tel:+' + WA + '">Appeler</a>' +
+      '<button class="btn ghost mini" style="min-height:42px;padding:8px 6px;font-size:13px;width:100%;justify-content:center" type="button" data-ask="' + ea('Merci de me rappeler pour la commande ' + rf + '. Mon numéro et le meilleur moment : ') + '">Me rappeler</button>' +
+      (window.speechSynthesis ? '<button class="btn ghost mini" style="min-height:42px;padding:8px 6px;font-size:13px;width:100%;justify-content:center" type="button" data-ecoute="1" aria-label="Écouter le statut de ma commande">Écouter</button>' : '') + '</div>');
     var nomEt = cr >= N2 ? 'livrée' : (cr >= 0 && E[cr] ? E[cr][0] : '');
     VOIX = 'Commande ' + String(rf).replace(/-/g, ' ') + '. ' + (o.prod ? o.prod + '. ' : '') + (nomEt ? (cr >= N2 ? 'Ta commande est livrée. ' : 'Étape actuelle : ' + nomEt + '. ') : '') + (ou ? ou.replace(/\s*\$/g, ' dollars').replace(/[^\p{L}\p{N}\s.,'’:!?-]/gu, '').replace(/\s+/g, ' ') + ' ' : '') + (t > 0 ? 'Total ' + Math.round(t) + ' dollars. Payé ' + Math.round(p) + ' dollars. ' + (reste ? 'Reste ' + Math.round(reste) + ' dollars.' : 'Tout est payé.') : '');
     el.innerHTML = l.join(''); el.hidden = false;
