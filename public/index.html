@@ -1,4 +1,11 @@
-<!doctype html><html lang="fr"><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style><style id="voy-css">
+<!doctype html><html lang="fr"><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}
+/* Commander et Suivi : sobres, sans éléments flottants ni effets */
+body[data-v="commander"] #fab, body[data-v="commander"] #fab-wa, body[data-v="suivi"] #fab, body[data-v="suivi"] #fab-wa, body[data-v="commander"] #bar-inst, body[data-v="suivi"] #bar-inst { display: none !important; }
+body[data-v="commander"] .fond, body[data-v="suivi"] .fond { background: none; }
+body[data-v="commander"] *, body[data-v="suivi"] * { animation: none !important; }
+.rsg.off { display: none; }
+#v-commander .carte, #v-suivi .carte { box-shadow: none; }
+</style><style id="voy-css">
 .vid{position:relative;border:1px solid var(--ligne);border-radius:4px;overflow:hidden;background:#000;aspect-ratio:9/16;max-height:72vh;margin:0 auto;width:min(100%,380px)}
 .vid video{width:100%;height:100%;object-fit:cover;display:block}
 .vid .son{position:absolute;right:10px;bottom:10px;min-height:40px;padding:8px 14px;border-radius:4px;border:1px solid rgba(255,255,255,.35);background:rgba(0,0,0,.6);color:#fff;font:600 13px var(--f-body);cursor:pointer}
@@ -841,55 +848,41 @@ section header > .kicker, .bloc header > .kicker { display: none; }
     <header>
       <div class="kicker">Commande sur mesure</div>
       <h2>Demandez, on cherche</h2>
-      <p>Décrivez le produit. Vous recevez un devis détaillé : prix fournisseur, transport, douane et notre marge. Vous versez l'acompte indiqué sur le devis pour lancer l'achat, le reste à la livraison.</p>
+      <p>Décris le produit. Tu reçois un devis détaillé : prix fournisseur, transport et douane. Tu paies l'acompte seulement après l'avoir validé.</p>
     </header>
-    <div class="carte" id="dem-box" style="margin:0 0 14px;display:grid;gap:10px">
-      <div class="kicker">Produit introuvable ?</div><h3 style="margin:0">Tu cherches un produit ? Nous le trouvons.</h3>
-      <p class="note" style="margin:0">Envoie-nous la photo du produit que tu veux, ou le lien d'un site. On le retrouve et on te donne un devis avant tout paiement.</p>
-      <div class="duo"><div class="champ"><label for="dm-nom">Ton prénom</label><input id="dm-nom" maxlength="60" autocomplete="given-name"></div><div class="champ"><label for="dm-tel">Ton numéro WhatsApp</label><input id="dm-tel" inputmode="tel" maxlength="30" autocomplete="tel" placeholder="+243…"></div></div>
-      <div class="champ"><label for="dm-photo">Photo du produit</label><input id="dm-photo" type="file" accept="image/*"><img id="dm-prev" alt="" hidden style="width:100%;max-height:220px;object-fit:cover;border-radius:6px;margin-top:6px"></div>
-      <div class="trouve" id="dm-trouve" aria-live="polite" hidden></div>
-      <div class="champ"><label for="dm-lien">Lien du produit (facultatif)</label><input id="dm-lien" inputmode="url" maxlength="300" placeholder="https://…"></div>
-      <div class="duo"><div class="champ"><label for="dm-qte">Quantité</label><input id="dm-qte" inputmode="numeric" maxlength="12" placeholder="Ex. 20"></div><div class="champ"><label for="dm-bud">Budget indicatif ($)</label><input id="dm-bud" inputmode="decimal" maxlength="12" placeholder="Ex. 500"></div></div>
-      <div class="champ"><label for="dm-quand">Quand ?</label><select id="dm-quand"><option value="">Dès que possible</option><option value="arrivage">Réserver pour le prochain arrivage (acompte indiqué sur le devis)</option></select></div>
-      <div class="champ"><label for="dm-mar">Où chercher ?</label><select id="dm-mar"><option>Tous les marchés</option><option>Chine</option><option>Dubaï</option><option>Turquie</option></select></div>
-      <div class="champ"><label for="dm-txt">Ce que tu veux (taille, couleur, quantité…)</label><textarea id="dm-txt" rows="3" maxlength="600"></textarea></div>
-      <button class="btn" id="dm-ok" type="button">Envoyer ma demande</button>
-      <p class="note" id="dm-msg" aria-live="polite" style="margin:0"></p>
-    </div>
     <div class="carte" id="cm-dernier" hidden style="margin:0 0 14px;display:none;justify-content:space-between;align-items:center;gap:10px"><div><div class="note">Ta dernière commande</div><b id="cm-dernier-ref"></b></div><button class="btn ghost mini" type="button" id="cm-dernier-go">Suivre</button></div>
     <form id="form-cmd" autocomplete="on">
+      <div class="kicker" style="margin-top:6px">1 · Toi</div>
       <div class="duo">
         <div class="champ"><label for="o-nom">Votre nom</label><input id="o-nom" name="nom" required placeholder="Ex. Marie"></div>
         <div class="champ"><label for="o-tel">Téléphone WhatsApp</label><input id="o-tel" name="tel" type="tel" inputmode="tel" required placeholder="+243 …"></div>
       </div>
-      <div class="duo">
-        <div class="champ"><label for="o-commune">Commune de livraison</label>
-          <select id="o-commune" required></select></div>
-        <div class="champ"><label for="o-cat">Catégorie</label>
+      <div class="kicker" style="margin-top:6px">2 · Ton produit</div>
+      <div class="champ"><label for="o-cat">Catégorie</label>
           <select id="o-cat" required></select></div>
-      </div>
       <div class="champ"><label for="o-desc">Produit recherché</label>
         <textarea id="o-desc" required placeholder="Marque, modèle, taille, couleur…"></textarea></div>
+      <div class="champ"><label for="o-photo">Photo du produit (facultatif)</label><input id="o-photo" type="file" accept="image/*"><img id="o-prev" alt="" hidden style="width:100%;max-height:220px;object-fit:cover;border-radius:6px;margin-top:6px"></div>
       <div class="champ"><label for="o-lien">Lien du produit (facultatif)</label><input id="o-lien" inputmode="url" maxlength="300" placeholder="https://…"></div>
       <div class="duo">
         <div class="champ"><label for="o-qte">Quantité</label><input id="o-qte" type="number" min="1" value="1" inputmode="numeric"></div>
         <div class="champ"><label for="o-budget">Budget total en USD (facultatif)</label><input id="o-budget" type="number" min="0" step="1" inputmode="decimal" placeholder="Ex. 120"></div>
       </div>
-      <div class="duo">
-        <div class="champ"><label for="o-promo">Code promo (facultatif)</label><input id="o-promo" autocomplete="off" style="text-transform:uppercase"></div>
-        <div class="champ"><label for="o-membre">Code membre (facultatif)</label><input id="o-membre" autocomplete="off" style="text-transform:uppercase" placeholder="Ex. MARIE-4K2"></div>
-      </div>
+      <div class="kicker" style="margin-top:6px">3 · Livraison</div>
+      <div class="champ"><label for="o-commune">Commune de livraison</label>
+          <select id="o-commune" required></select></div>
       <div class="champ"><label>Transport</label>
         <div class="duo" role="radiogroup" aria-label="Transport">
           <label class="carte" style="display:flex;gap:8px;align-items:flex-start;padding:10px;cursor:pointer"><input type="radio" name="o-mode" value="avion" checked style="margin-top:3px;width:auto;flex:none;min-height:0;padding:0"><span><b>✈️ Avion</b><br><span class="note">Plus rapide, plus cher</span></span></label>
           <label class="carte" style="display:flex;gap:8px;align-items:flex-start;padding:10px;cursor:pointer"><input type="radio" name="o-mode" value="bateau" style="margin-top:3px;width:auto;flex:none;min-height:0;padding:0"><span><b>🚢 Bateau</b><br><span class="note">Moins cher, plus long</span></span></label>
         </div>
         <p class="note" style="margin:4px 0 0">Le devis confirme le prix et la date d'arrivée pour ton choix.</p></div>
-      <div class="champ"><label for="o-pay">Paiement de l'acompte</label>
-        <select id="o-pay">
-          <option>Airtel Money</option><option>Orange Money</option><option>M-Pesa</option><option>Africell Money</option><option>Espèces</option>
-        </select></div>
+      <div class="kicker" style="margin-top:6px">4 · Avantages (facultatif)</div>
+      <div class="duo">
+        <div class="champ"><label for="o-promo">Code promo (facultatif)</label><input id="o-promo" autocomplete="off" style="text-transform:uppercase"></div>
+        <div class="champ"><label for="o-membre">Code membre (facultatif)</label><input id="o-membre" autocomplete="off" style="text-transform:uppercase" placeholder="Ex. MARIE-4K2"></div>
+      </div>
+      <div class="champ" hidden><label for="o-pay">Paiement de l'acompte</label><select id="o-pay"><option>Airtel Money</option></select></div>
       <p class="note">Tu ne paies rien maintenant. On te répond avec le devis exact : prix du produit, transport, douane et acompte.</p>
       <button class="btn" type="submit">Envoyer ma commande</button>
     </form>
@@ -1562,6 +1555,7 @@ section header > .kicker, .bloc header > .kicker { display: none; }
     if (id === 'prix') id = 'iphone';
     if (VUES.indexOf(id) < 0 || (id === 'admin' && !IS_ADMIN)) id = 'accueil';
     VUES.forEach(function (v) { $('v-' + v).hidden = v !== id; });
+    document.body.setAttribute('data-v', id);
     PRINC.forEach(function (v) { $('t-' + v).setAttribute('aria-current', v === id ? 'page' : 'false'); });
     $('t-plus').setAttribute('aria-current', PRINC.indexOf(id) < 0 ? 'page' : 'false');
     if (id === 'suivi' && typeof rendreSuivi === 'function') rendreSuivi(curCran);
@@ -1606,7 +1600,7 @@ section header > .kicker, .bloc header > .kicker { display: none; }
     var mdE = document.querySelector('input[name="o-mode"]:checked'), mode = mdE && mdE.value === 'bateau' ? 'bateau' : 'avion';
     var lien = ($('o-lien').value || '').trim(); if (lien && !/^https?:\/\//i.test(lien)) lien = 'https://' + lien;
     var promo = $('o-promo').value.trim().toUpperCase(), pp = (typeof promoPct === 'function' ? promoPct(promo) : 0), tot = 0, ac0 = 0;
-    var tx = desc + '\nCatégorie : ' + cat + '\nQuantité : ' + qte + '\nLivraison : ' + commune + '\nTransport : ' + (mode === 'bateau' ? 'Bateau' : 'Avion') + '\nAcompte par : ' + pay + (b > 0 ? '\nBudget : ' + usd(b) : '') + (pp ? '\nPromo ' + promo + ' −' + pp + ' %' : '') + ($('o-membre').value.trim() ? '\nMembre : ' + $('o-membre').value.trim().toUpperCase() : '');
+    var tx = desc + '\nCatégorie : ' + cat + '\nQuantité : ' + qte + '\nLivraison : ' + commune + '\nTransport : ' + (mode === 'bateau' ? 'Bateau' : 'Avion') + '' + (b > 0 ? '\nBudget : ' + usd(b) : '') + (pp ? '\nPromo ' + promo + ' −' + pp + ' %' : '') + ($('o-membre').value.trim() ? '\nMembre : ' + $('o-membre').value.trim().toUpperCase() : '');
     var bt = e.submitter || document.querySelector('#form-cmd [type=submit]'), t0 = bt ? bt.textContent : ''; if (bt) { bt.disabled = true; bt.textContent = 'Envoi…'; }
     function repli() {
     $('et-ref').textContent = ref; $('et-nom').textContent = nom; $('et-tel').textContent = tel;
@@ -1622,7 +1616,7 @@ section header > .kicker, .bloc header > .kicker { display: none; }
     var sc = $('sceau'); sc.classList.remove('frappe'); void sc.offsetWidth; sc.classList.add('frappe');
     $('etiquette').scrollIntoView({ behavior: smooth ? 'smooth' : 'auto', block: 'start' });
     }
-    fetch('/api/demande', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ nom: nom, tel: tel, txt: tx.slice(0, 590), qte: qte, bud: b > 0 ? String(b) : '', lien: lien, mode: mode, commande: true, tot: tot, ac: ac0 }) })
+    fetch('/api/demande', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ nom: nom, tel: tel, txt: tx.slice(0, 590), qte: qte, bud: b > 0 ? String(b) : '', lien: lien, mode: mode, photo: O_PH || undefined, commande: true, tot: tot, ac: ac0 }) })
       .then(function (r) { return r.json().then(function (j) { return { ok: r.ok, j: j }; }); })
       .then(function (x) {
         if (bt) { bt.disabled = false; bt.textContent = t0; }
@@ -1633,7 +1627,7 @@ section header > .kicker, .bloc header > .kicker { display: none; }
           '<p class="note">On vérifie ta demande et on te répond avec le devis exact, ici dans le Suivi. Tu ne paies qu\'après avoir validé le devis.</p>' +
           (ac0 ? '<button class="btn" type="button" data-pay data-ref="' + ea(x.j.ref) + '" data-mt="' + ea(ac0) + '" data-tot="' + ea(tot) + '">Payer mon acompte</button>' : '') +
           '<button class="btn ' + (ac0 ? 'ghost' : '') + '" type="button" data-suivre="' + ea(x.j.ref) + '">Suivre ma commande</button>');
-        $('form-cmd').reset(); majAcompte();
+        $('form-cmd').reset(); O_PH = ''; $('o-prev').hidden = true; majAcompte();
       }).catch(function () { if (bt) { bt.disabled = false; bt.textContent = t0; } toast('Connexion impossible : je prépare ton message WhatsApp.'); repli(); });
   });
   $('et-copy').addEventListener('click', function () { copy(dernierMsg); });
@@ -2335,7 +2329,8 @@ section header > .kicker, .bloc header > .kicker { display: none; }
     var g = e.target; if (!g || !g.hasAttribute || !g.hasAttribute('data-gal')) return;
     var i = Math.round(g.scrollLeft / Math.max(1, g.clientWidth)), pts = g.nextElementSibling; if (pts) Array.prototype.forEach.call(pts.children, function (d, k) { d.className = k === i ? 'on' : ''; });
   }, true);
-  var DM_PH = '';
+  var DM_PH = '', O_PH = '';
+  (function () { var f = document.getElementById('o-photo'); if (!f) return; f.addEventListener('change', function () { O_PH = ''; $('o-prev').hidden = true; if (!f.files[0]) return; reduireDm(f.files[0]).then(function (u) { O_PH = u; $('o-prev').src = u; $('o-prev').hidden = false; }).catch(function () { toast('Cette photo ne peut pas être lue. Essaie une autre.'); }); }); })();
   function reduireDm(file) {
     return new Promise(function (res, rej) {
       var url = URL.createObjectURL(file), im = new Image();
@@ -2644,7 +2639,7 @@ section header > .kicker, .bloc header > .kicker { display: none; }
   function majQuand() {
     var t = auj(), M = ['janv.', 'févr.', 'mars', 'avr.', 'mai', 'juin', 'juil.', 'août', 'sept.', 'oct.', 'nov.', 'déc.'], o = '<option value="">Dès que possible</option><option value="arrivage">Réserver pour le prochain arrivage (acompte indiqué sur le devis)</option>';
     voyListe().filter(function (v) { return v.sens !== 'depuis' && v.dep && v.dep > t; }).forEach(function (v) { var d = v.dep.split('-'); var lab = v.orig + ' → Kinshasa, départ ' + Number(d[2]) + ' ' + M[Number(d[1]) - 1]; o += '<option value="' + lab.replace(/"/g, '') + '">Réserver : ' + lab + ' (acompte indiqué sur le devis)</option>'; });
-    $('dm-quand').innerHTML = o;
+    if ($('dm-quand')) $('dm-quand').innerHTML = o;
   }
   majQuand();
   function vieCartes() {
