@@ -1202,9 +1202,9 @@ section header > .kicker, .bloc header > .kicker { display: none; }
   function tauxTxt() { var t = Number(STATE && STATE.fc) || 0; if (!(t > 0)) return ''; var d = String(STATE.fcd || '').split('-'); return 'Taux' + (d.length === 3 ? ' du ' + d[2] + '/' + d[1] : '') + ' : 1 $ = ' + t.toLocaleString('fr-FR') + ' FC'; }
   function usd(n) { return n.toLocaleString('fr-FR', { maximumFractionDigits: 2 }) + ' $'; }
   var toastTimer;
-  function toast(msg) {
+  function toast(msg, ms) {
     var t = $('toast'); t.textContent = msg; t.hidden = false;
-    clearTimeout(toastTimer); toastTimer = setTimeout(function () { t.hidden = true; }, 1800);
+    clearTimeout(toastTimer); toastTimer = setTimeout(function () { t.hidden = true; }, ms || 1800);
   }
   function copy(text) {
     function fallback() {
@@ -3361,7 +3361,7 @@ section header > .kicker, .bloc header > .kicker { display: none; }
     else toast(u);
   });
   function afficherCmd(v, o, tag) {
-    curOrd = o; rendreMsgs($('s-msgs'), o.msgs, true); rendreResume(o); if (!o.msgs && v) fetch('/api/cmd/' + encodeURIComponent(v)).then(function (r) { return r.ok ? r.json() : null; }).then(function (j) { if (j && curOrd === o) { rendreMsgs($('s-msgs'), j.msgs, true); if (j.total !== undefined) rendreResume(j); } }).catch(function () {}); var mode = o.mode === 'bateau' ? 'bateau' : 'avion';
+    curOrd = o; rendreMsgs($('s-msgs'), o.msgs, true); rendreResume(o); if (!o.msgs && v) fetch('/api/cmd/' + encodeURIComponent(v)).then(function (r) { return r.ok ? r.json() : null; }).then(function (j) { if (j && curOrd === o) { rendreMsgs($('s-msgs'), j.msgs, true); if (j.total !== undefined) rendreResume(j); signalerChangement(j); } }).catch(function () {}); var mode = o.mode === 'bateau' ? 'bateau' : 'avion';
     $('s-tag').textContent = tag; rendreSuivi(o.cran);
     if (typeof GS !== 'undefined' && GS && GS.setMode) { GS.setMode(mode); Array.prototype.forEach.call(document.querySelectorAll('[data-hm]'), function (b) { b.classList.toggle('on', b.getAttribute('data-hm') === mode); }); }
     if (typeof GS !== 'undefined' && GS && GS.setOrig) GS.setOrig(o.orig || 'Chine');
@@ -3388,6 +3388,16 @@ section header > .kicker, .bloc header > .kicker { display: none; }
     }).catch(function (er) { m.textContent = (er && er.name === 'NotAllowedError') ? 'Annulé.' : ((er && er.message) || 'Impossible.'); });
   });
   majFid();
+  /* Notification réelle : quand l'admin modifie la commande, le client le voit tout de suite */
+  var VU_SUIVI = null;
+  function signalerChangement(j) {
+    var m0 = j.msgs && j.msgs[0] ? j.msgs[0] : null, sg = { ref: j.ref, cran: j.cran, mt: m0 ? m0.t : 0 };
+    if (VU_SUIVI && VU_SUIVI.ref === sg.ref && (VU_SUIVI.cran !== sg.cran || VU_SUIVI.mt !== sg.mt)) {
+      var msg = m0 && m0.t !== VU_SUIVI.mt ? m0.txt : 'Ta commande a été mise à jour.';
+      toast(msg.slice(0, 120), 6000); try { if (navigator.vibrate) navigator.vibrate(120); } catch (e) {}
+    }
+    VU_SUIVI = sg;
+  }
   var SUIVI_T = null;
   function hhmm() { var d = new Date(); return ('0' + d.getHours()).slice(-2) + ':' + ('0' + d.getMinutes()).slice(-2); }
   function marquerMaj() { fetch('/api/maj', { cache: 'no-store' }).then(function (r) { return r.json(); }).then(function (j) { SUIVI_T = j.t; }).catch(function () {}); }
