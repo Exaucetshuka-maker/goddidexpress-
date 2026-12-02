@@ -3293,6 +3293,10 @@ section header > .kicker, .bloc header > .kicker { display: none; }
     var el = $('s-resume'), pb = $('s-pay'); if (!el || !o) return;
     var t = Number(o.total) || 0, p = Number(o.paye) || 0, a = Number(o.att) || 0, reste = Math.max(0, Math.round((t - p) * 100) / 100), l = [];
     l.push('<div class="rang" style="justify-content:space-between"><strong>' + h(o.prod || 'Ma commande') + '</strong></div>');
+    if (o.liv && (o.liv.nom || o.liv.heure) && Number(o.cran) < etapesCour().length) {
+      var lt = String(o.liv.tel || '').replace(/[^\d+]/g, '');
+      l.push('<div style="margin-top:8px;padding:10px 12px;border:1px solid #2a2826;border-radius:6px"><div class="note">Livraison</div>' + (o.liv.heure ? '<div><b>' + h(o.liv.heure) + '</b></div>' : '') + (o.liv.nom ? '<div class="note" style="margin-top:2px">Livreur : ' + h(o.liv.nom) + '</div>' : '') + (lt.length >= 8 ? '<a class="btn ghost mini" style="margin-top:8px" href="tel:' + ea(lt) + '">Appeler le livreur</a>' : '') + '</div>');
+    }
     var E0 = etapesCour(), cr0 = Number(o.cran), liv = cr0 >= E0.length, enAtt = (o.pays || []).filter(function (x) { return x.st === 'attente'; })[0], jj = null;
     if (o.arr && /^\d{4}-\d{2}-\d{2}$/.test(o.arr)) { var dd = new Date(o.arr + 'T12:00:00'), nn = new Date(); nn.setHours(12, 0, 0, 0); jj = Math.round((dd - nn) / 86400000); }
     var ou = '';
@@ -3425,7 +3429,7 @@ section header > .kicker, .bloc header > .kicker { display: none; }
     fetch('/api/cmd/' + encodeURIComponent(v)).then(function (r) {
       if (r.status === 429) { toast('Trop d\'essais, réessayez dans quelques minutes'); fin(null); return null; }
       if (!r.ok) { fin(null); return null; }
-      return r.json().then(function (j) { if (String($('s-ref').textContent) !== v) return; fin({ ref: j.ref || v, nom: j.nom, prod: j.prod, cran: j.cran, mode: j.mode, orig: j.orig, typ: j.typ, ou: j.ou, arr: j.arr, pr: j.pr || [], dts: j.dts || [], qc: j.qc || '', pay: j.pay || null }); });
+      return r.json().then(function (j) { if (String($('s-ref').textContent) !== v) return; fin({ ref: j.ref || v, nom: j.nom, prod: j.prod, cran: j.cran, mode: j.mode, orig: j.orig, typ: j.typ, ou: j.ou, arr: j.arr, liv: j.liv, pr: j.pr || [], dts: j.dts || [], qc: j.qc || '', pay: j.pay || null }); });
     }).catch(function () { fin(null); });
   }
   $('form-suivi').addEventListener('submit', function (e) { e.preventDefault(); $('espace').hidden = true; chercherCmd($('s-code').value); });
