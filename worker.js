@@ -116,6 +116,7 @@ async function analyserPhoto(env, buf) {
   return { ok: true, nom, court, mots };
 }
 
+async function toucher(env) { try { await env.GDE.put('maj', String(Date.now())); } catch (e) { /* sans effet sur la commande */ } }
 function limite(request, nom, max) {
   const ip = request.headers.get('cf-connecting-ip') || 'x', k = nom + ':' + ip, mn = Math.floor(Date.now() / 60000), e = TAUX.get(k);
   if (TAUX.size > 3000) TAUX.clear();
@@ -540,7 +541,7 @@ async function traiter(request, env) {
       let ref = ''; if (b.commande === true) { const al = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789', d0 = new Date(), yy = String(d0.getFullYear()).slice(2) + String(d0.getMonth() + 1).padStart(2, '0'); for (let z = 0; z < 20; z++) { ref = 'GDE-' + yy + '-' + Array.from(crypto.getRandomValues(new Uint8Array(4)), (v) => al[v % al.length]).join(''); if (!L.some((x) => x.ref === ref)) break; } }
       const tot = b.commande === true ? Math.max(0, Math.min(1e6, Math.round(Number(b.tot) * 100) / 100 || 0)) : 0, ac = b.commande === true ? Math.max(0, Math.min(tot || 1e6, Math.round(Number(b.ac) * 100) / 100 || 0)) : 0;
       L.push({ id, nom, tel, txt: tx, mode: b.mode === 'bateau' ? 'bateau' : 'avion', lien, photo, qte, bud, mar, pre, voy, act, freq, ref, tot, ac, t: Date.now(), vu: false });
-      await env.GDE.put('demandes', JSON.stringify(L.slice(-300))); return json({ ok: true, ref });
+      await env.GDE.put('demandes', JSON.stringify(L.slice(-300))); await toucher(env); return json({ ok: true, ref });
     }
     /* Votes du catalogue communautaire : un vote par personne et par produit */
     if (p === '/api/votes' && request.method === 'GET') {
@@ -610,7 +611,7 @@ async function traiter(request, env) {
 
     const finTel = (t) => String(t || '').replace(/\D/g, '').slice(-9);
     const NOMS_ET = { achat: ['Demande reçue', 'Devis envoyé', 'Acompte reçu', 'Acheté chez le fournisseur', 'En transit', 'Arrivé à Kinshasa', 'Livré'], expedition: ['Demande reçue', 'Devis envoyé', 'Acompte reçu', 'Colis reçu chez nous', 'En transit', 'Arrivé à Kinshasa', 'Livré'], stock: ['Commande confirmée', 'Produit préparé', 'Remis au client'] };
-    const ajouterMsgs = async (env2, arr) => { if (!arr.length) return; let M = await lireListe(env2, 'msgs'); M = M.concat(arr).slice(-800); await env2.GDE.put('msgs', JSON.stringify(M)); };
+    const ajouterMsgs = async (env2, arr) => { if (!arr.length) return; let M = await lireListe(env2, 'msgs'); M = M.concat(arr).slice(-800); await env2.GDE.put('msgs', JSON.stringify(M)); await toucher(env2); };
     const espaceDe = (L, tel, CA, MS) => ({ msgs: (MS || []).filter((m) => m.tel === tel).slice(-15).reverse().map((m) => ({ txt: m.txt, t: m.t, ref: m.ref || '', ph: m.ph || '' })), carte: (() => { const k = (CA || []).find((x) => finTel(x.tel) === tel); return k ? { code: k.code, achats: k.achats || 0 } : null; })(), nom: (L.find((x) => finTel(x.tel) === tel) || {}).nom || '', cmds: L.filter((x) => finTel(x.tel) === tel).map((x) => ({ ref: x.ref, prod: x.prod, cran: x.cran, typ: x.typ || 'achat', orig: x.orig || 'Chine', maj: x.maj })) });
     /* Espace client : une référence + le téléphone de la commande donnent toutes les commandes du même client */
     /* Le client valide la photo de son produit, ou demande un changement (référence + téléphone) */
@@ -653,7 +654,7 @@ async function traiter(request, env) {
       let P = await lireListe(env, 'paiements');
       if (P.some((x) => x.code === code)) return json({ erreur: 'Ce code a déjà été déclaré.' }, 409);
       P.push({ id: Date.now().toString(36) + Math.random().toString(36).slice(2, 6), ref, op, de, code, montant: Math.round(montant * 100) / 100, att: Number(cible.att) > 0 ? Number(cible.att) : null, t: Date.now(), st: 'attente' });
-      await env.GDE.put('paiements', JSON.stringify(P.slice(-600))); return json({ ok: true });
+      await env.GDE.put('paiements', JSON.stringify(P.slice(-600))); await toucher(env); return json({ ok: true });
     }
     if (p === '/api/mes-commandes' && request.method === 'POST') {
       if (limite(request, 'mescmd', 8)) return json({ erreur: 'Trop d\'essais, réessaie dans une minute.' }, 429);
@@ -693,6 +694,9 @@ async function traiter(request, env) {
       if (!k || !(await pkVerifier(env, request, b, K))) return json({ erreur: 'Face ID refusé' }, 401);
       return json(espaceDe(await cmdsEtDemandes(env), k.tel, await lireListe(env, 'cartes'), await lireListe(env, 'msgs')));
     }
+
+    /* Marqueur de dernière modification (public) : permet au Suivi de se mettre à jour seul, sans surcharge */
+    if (p === '/api/maj' && request.method === 'GET') return json({ t: (await env.GDE.get('maj')) || '0' });
 
     /* Position d'un colis par sa référence (public, limité) : seulement prénom, produit, étape */
     const mm = /^\/api\/cmd\/([A-Za-z0-9-]{4,30})$/.exec(p);
@@ -847,7 +851,7 @@ async function traiter(request, env) {
         if (c.cran > o.cran) auto.push({ id: Date.now().toString(36) + Math.random().toString(36).slice(2, 5), tel: tl, ref: c.ref, txt: c.cran >= noms.length ? 'Ta commande ' + c.ref + ' est terminée. Merci !' : 'Ta commande ' + c.ref + ' avance : ' + noms[c.cran] + '.', t: Date.now(), auto: true });
         (c.pr || []).forEach((u, i) => { if (u && !(o.pr || [])[i]) auto.push({ id: Date.now().toString(36) + Math.random().toString(36).slice(2, 5) + i, tel: tl, ref: c.ref, txt: 'Nouvelle photo ou preuve ajoutée à ta commande ' + c.ref + ' : ' + (noms[i] || 'étape') + '.', ph: u, t: Date.now(), auto: true }); });
       });
-      await env.GDE.put('cmds', JSON.stringify(propre));
+      await env.GDE.put('cmds', JSON.stringify(propre)); await toucher(env);
       await ajouterMsgs(env, auto);
       return json({ cmds: propre });
     }
@@ -874,7 +878,7 @@ async function traiter(request, env) {
       let b; try { b = await lireObjet(request); } catch (e) { return json({ erreur: 'Requête invalide' }, 400); }
       const P = await lireListe(env, 'paiements'), x = P.find((y) => y.id === b.id);
       if (!x || !['ok', 'non', 'attente'].includes(b.st)) return json({ erreur: 'Introuvable' }, 404);
-      x.st = b.st; await env.GDE.put('paiements', JSON.stringify(P)); return json({ ok: true });
+      x.st = b.st; await env.GDE.put('paiements', JSON.stringify(P)); await toucher(env); return json({ ok: true });
     }
     if (p === '/api/demandes' && request.method === 'GET') return json({ demandes: await lireListe(env, 'demandes') });
     if (p === '/api/demandes' && request.method === 'PUT') {
@@ -882,7 +886,7 @@ async function traiter(request, env) {
       const old = await lireListe(env, 'demandes'), L = (Array.isArray(b.demandes) ? b.demandes : []).slice(0, 300).map((d) => ({ id: String(d.id || '').slice(0, 30), nom: txt(d.nom, 60), tel: txt(d.tel, 30), txt: txt(d.txt, 600), lien: txt(d.lien, 300), qte: txt(d.qte, 20), bud: txt(d.bud, 20), mar: ['Chine', 'Dubaï', 'Turquie', 'Tous les marchés'].includes(d.mar) ? d.mar : '', pre: d.pre === true, voy: txt(d.voy, 90), act: txt(d.act, 40), freq: ['Une fois', 'Chaque mois', 'Chaque semaine'].includes(d.freq) ? d.freq : '', photo: /^\/api\/img\/d[A-Za-z0-9_-]{1,38}$/.test(d.photo || '') ? d.photo : '', ref: /^GDE-\d{4}-[A-Z0-9]{4}$/.test(d.ref || '') ? d.ref : '', t: nombre(d.t), vu: d.vu === true }));
       const gardes = new Set(L.map((d) => d.id));
       for (const d of old) if (!gardes.has(d.id) && d.photo) await env.GDE.delete('img:' + d.photo.slice(9));
-      await env.GDE.put('demandes', JSON.stringify(L)); return json({ demandes: L });
+      await env.GDE.put('demandes', JSON.stringify(L)); await toucher(env); return json({ demandes: L });
     }
     if (p === '/api/couts' && request.method === 'GET') {
       const t = await env.GDE.get('couts'); let j = {}; try { j = t ? JSON.parse(t) : {}; } catch (e) {}

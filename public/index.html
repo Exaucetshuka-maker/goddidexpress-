@@ -3384,6 +3384,18 @@ section header > .kicker, .bloc header > .kicker { display: none; }
     }).catch(function (er) { m.textContent = (er && er.name === 'NotAllowedError') ? 'Annulé.' : ((er && er.message) || 'Impossible.'); });
   });
   majFid();
+  var SUIVI_T = null;
+  function hhmm() { var d = new Date(); return ('0' + d.getHours()).slice(-2) + ':' + ('0' + d.getMinutes()).slice(-2); }
+  function marquerMaj() { fetch('/api/maj', { cache: 'no-store' }).then(function (r) { return r.json(); }).then(function (j) { SUIVI_T = j.t; }).catch(function () {}); }
+  /* Mise à jour en direct : le marqueur change seulement quand l'admin modifie quelque chose */
+  setInterval(function () {
+    if (document.visibilityState !== 'visible' || $('v-suivi').hidden || SUIVI_T === null) return;
+    var ref = String($('s-ref').textContent || '').trim();
+    if (!/^GDE-/i.test(ref) || $('s-tag').textContent === 'Non reliée') return;
+    fetch('/api/maj', { cache: 'no-store' }).then(function (r) { return r.json(); }).then(function (j) {
+      if (j.t !== SUIVI_T) { SUIVI_T = j.t; chercherCmd(ref); } else $('s-tag').textContent = 'En direct · ' + hhmm();
+    }).catch(function () { $('s-tag').textContent = 'Hors ligne'; });
+  }, 15000);
   function chercherCmd(raw) {
     var v = String(raw || '').trim().toUpperCase();
     if (!v) { toast('Entre ta référence ou ton téléphone'); return; }
@@ -3396,7 +3408,7 @@ section header > .kicker, .bloc header > .kicker { display: none; }
       $('v-suivi').classList.toggle('vide', !o2);
       if (o2 || v === EXEMPLE) setTimeout(function () { window.dispatchEvent(new Event('resize')); }, 30);
       if (o2) {
-        afficherCmd(v, o2, 'En direct');
+        afficherCmd(v, o2, 'En direct · ' + hhmm()); marquerMaj();
         $('s-note').textContent = (o2.typ === 'expedition' ? 'Expédition pour ' : 'Commande de ') + o2.nom + (o2.prod ? ', ' + o2.prod : '') + (o2.typ === 'expedition' && o2.ou ? '. Colis acheté chez : ' + o2.ou : '') + '. Touchez une photo pour la voir en grand.';
         try { localStorage.setItem('gde-ref', v); } catch (e) {}
       } else if (v === EXEMPLE) {
