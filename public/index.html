@@ -3316,7 +3316,7 @@ section header > .kicker, .bloc header > .kicker { display: none; }
       l.push('<div style="height:6px;border-radius:3px;background:#2a2826;margin-top:6px;overflow:hidden"><div style="height:100%;width:' + Math.min(100, Math.round(p / t * 100)) + '%;background:var(--orange)"></div></div>');
     }
     else {
-      l.push('<div style="margin-top:8px;padding:10px 12px;border:1px solid #2a2826;border-radius:6px"><div class="note">Prix</div><b>Dans ton devis</b><div class="note" style="margin-top:2px">' + (Number(o.bud) > 0 ? 'Ton budget indiqué : ' + usd(Number(o.bud)) + '. ' : '') + 'Le prix exact : fournisseur + transport + douane.</div></div>');
+      l.push('<div style="margin-top:8px;padding:10px 12px;border:1px solid #2a2826;border-radius:6px"><div class="note">Prix</div><b>Dans ton devis</b><div class="note" style="margin-top:2px">Le prix exact (fournisseur, transport, douane) est confirmé par un devis. Aucun paiement avant.</div></div>');
     }
     if (o.pays && o.pays.length) {
       l.push('<div class="note" style="margin-top:10px">Mes paiements</div>');
