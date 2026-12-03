@@ -553,7 +553,7 @@ details > summary { cursor: pointer; font-weight: 600; min-height: 36px; display
       if (rs[2].ok) COUTS = { reglages: Object.assign(COUTS.reglages, rs[2].j.reglages || {}), produits: rs[2].j.produits || {} };
       if (rs[3].ok) CARTES = rs[3].j.cartes || [];
       if (rs[4].ok) { CMDS = rs[4].j.cmds || []; QCM = rs[4].j.qc || {}; }
-      api('/api/paiements').then(function (q) { if (q.ok) { PAIE = q.j.paiements || []; rendrePaie(); } });
+      api('/api/paiements').then(function (q) { if (q.ok) { PAIE = q.j.paiements || []; rendrePaie(); titreAdmin(); } });
       if (rs[5].ok) JOINS = rs[5].j.joins || [];
       if (rs[6] && rs[6].ok) IPHS = rs[6].j.listes || {};
       if (rs[7] && rs[7].ok) CLICS = rs[7].j.clics || {};
@@ -562,8 +562,35 @@ details > summary { cursor: pointer; font-weight: 600; min-height: 36px; display
       if (rs[10] && rs[10].ok) VUES = rs[10].j.vues || {};
       $('ecran').classList.add('cache'); $('app').classList.remove('cache');
       remplirSelects(); rendreProduits(); rendreGroupes(); rendreVoyages(); rendreAvisAdmin(); rendreReglagesPrix(); rendrePrix(); rendreCartes(); rendreTend(); rendreCmds(); rendreInscrits(); rendreReglages(); rendreIph(); rendrePaniers(); rendreAvv(); rendrePay(); rendreCli(); rendreDem(); marquer(false);
+      fetch('/api/maj', { cache: 'no-store' }).then(function (r) { return r.json(); }).then(function (j) { MAJ_T = j.t; }).catch(function () {}); titreAdmin();
     });
   }
+
+  /* Mise à jour en direct : quand un client commande, paie ou écrit, l'admin se met à jour seul */
+  var MAJ_T = null, TITRE0 = document.title, ATTENTE_SAUVE = false;
+  function titreAdmin() {
+    var n = DEM.filter(function (d) { return !d.vu; }).length + PAIE.filter(function (p) { return p.st === 'attente'; }).length;
+    document.title = (n ? '(' + n + ') ' : '') + TITRE0;
+  }
+  function rechargerLive() {
+    return Promise.all([api('/api/cmds'), api('/api/paiements'), api('/api/demandes')]).then(function (rs) {
+      var avant = DEM.length + PAIE.length;
+      if (rs[0].ok) { CMDS = rs[0].j.cmds || []; QCM = rs[0].j.qc || {}; }
+      if (rs[1].ok) PAIE = rs[1].j.paiements || [];
+      if (rs[2].ok) DEM = rs[2].j.demandes || [];
+      rendreCmds(); rendrePaie(); rendreDem(); titreAdmin();
+      if (DEM.length + PAIE.length > avant) infoEtat('Nouvelle activité : un client vient de commander, payer ou écrire.', 'ok');
+    });
+  }
+  setInterval(function () {
+    if (!STATE || document.visibilityState !== 'visible') return;
+    fetch('/api/maj', { cache: 'no-store' }).then(function (r) { return r.json(); }).then(function (j) {
+      if (MAJ_T === null) { MAJ_T = j.t; return; }
+      if (j.t === MAJ_T) return;
+      if (dirty) { if (!ATTENTE_SAUVE) { ATTENTE_SAUVE = true; infoEtat('Un client vient d\'agir. Enregistre tes changements pour le voir.', 'ok'); } return; }
+      ATTENTE_SAUVE = false; MAJ_T = j.t; rechargerLive();
+    }).catch(function () {});
+  }, 15000);
 
 
   /* ---------- Face ID / empreinte (WebAuthn) ---------- */
