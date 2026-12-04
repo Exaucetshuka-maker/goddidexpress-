@@ -57,6 +57,32 @@
 .suivi li.cours h3{color:var(--orange-vif)}
 .nv{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}.nv div{border:1px solid var(--ligne);border-radius:4px;padding:12px 8px;text-align:center}.nv b{font-family:var(--f-display);font-size:20px;text-transform:uppercase;display:block}.nv small{color:var(--brume);font-size:12px}
 .tk-img{width:100%;max-height:56vh;object-fit:contain;border-radius:6px;background:#F4EFE9;display:block}
+
+/* Suivi : mise en page maquette (téléphone) */
+#v-suivi .holo{display:none}
+.s-banner{display:flex;gap:12px;align-items:center;padding:14px;border-radius:10px;background:rgba(62,207,142,.12);border:1px solid rgba(62,207,142,.35)}
+.s-banner .ck{flex:none;width:40px;height:40px;border-radius:50%;background:var(--ok,#3ecf8e);display:grid;place-items:center;color:#07130d}
+.s-banner .ck svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:3;stroke-linecap:round;stroke-linejoin:round}
+.s-banner b{display:block;font-size:17px;line-height:1.2}.s-banner span{font-size:13px;color:var(--brume)}
+.s-est{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:12px 14px;border-radius:10px;background:rgba(255,106,19,.12);border:1px solid rgba(255,106,19,.35);font-size:14px}
+.s-est b{font-size:16px;color:var(--orange)}
+.suivi h3{display:flex;align-items:center;gap:8px}
+.suivi h3 svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;flex:none;color:var(--brume)}
+.suivi li.cours h3 svg{color:var(--orange)}
+.suivi .dj{font-size:13px;margin-top:2px;color:var(--papier)}
+.trajet h3,.details h3{margin:0 0 8px;font-size:16px}
+.trajet svg.carte-t{display:block;width:100%;height:auto}
+.trajet .lbl{display:flex;justify-content:space-between;font-size:13px;color:var(--brume)}
+.details dl{margin:0;display:grid;gap:0}
+.details dl>div{display:flex;justify-content:space-between;gap:14px;padding:9px 0;border-top:1px solid var(--ligne);font-size:14px}
+.details dl>div:first-child{border-top:0}
+.details dt{color:var(--brume)}.details dd{margin:0;text-align:right;font-weight:600;word-break:break-word}
+.pourquoi{margin-top:18px}.pourquoi h3{margin:0 0 10px;font-size:16px}
+.pq-g{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.pq-g>div{display:grid;gap:4px;align-content:start;padding:12px;border:1px solid var(--ligne);border-radius:10px;background:var(--carbone)}
+.pq-g svg{width:24px;height:24px;fill:none;stroke:var(--orange);stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.pq-g b{font-size:14px}.pq-g span{font-size:12.5px;color:var(--brume);line-height:1.35}
+.vide .s-banner,.vide .s-est{display:none}
 </style>
 <title>GOD DID EXPRESS – Commerce, sourcing, importation et approvisionnement | Kinshasa RDC</title>
 <meta name="description" content="Plateforme de commerce et d'approvisionnement pour particuliers, entrepreneurs, entreprises, PME, start-up, boutiques et revendeurs : on cherche le produit et le fournisseur, on achète, on importe et on te livre. RDC et marchés du monde. Kinshasa.">
@@ -1031,8 +1057,8 @@ section header > .kicker, .bloc header > .kicker { display: none; }
   <!-- 4. SUIVI -->
   <section class="view vide" id="v-suivi" hidden>
     <header>
-      <h2>Où est mon colis ?</h2>
-      <p>Entre ta référence. Chaque étape a sa preuve.</p>
+      <h2>Suivi de ta marchandise</h2>
+      <p>De ton fournisseur jusqu'à Kinshasa, chaque étape de ta commande au même endroit, avec sa preuve.</p>
     </header>
     <form id="form-suivi" class="recherche" autocomplete="off">
       <label for="s-code" class="lbl" style="position:absolute;left:-9999px">Référence de commande</label>
@@ -1050,6 +1076,8 @@ section header > .kicker, .bloc header > .kicker { display: none; }
         <div class="holo-txt"><b id="holo-etape">En transit</b><span id="holo-sub"></span><span id="holo-km"></span></div>
       </div>
     </div>
+    <div class="s-banner" id="s-banner" hidden></div>
+    <div class="s-est" id="s-est" hidden></div>
     <div class="carte" id="s-resume" hidden></div>
     <div class="carte cockpit"><div class="jauge" id="s-jauge"></div><div class="voie statut" id="s-voie"></div></div>
     <div class="carte">
@@ -1059,6 +1087,8 @@ section header > .kicker, .bloc header > .kicker { display: none; }
       </div>
       <ol class="suivi" id="s-etapes"></ol>
     </div>
+    <div class="carte trajet" id="s-trajet" hidden></div>
+    <div class="carte details" id="s-details" hidden></div>
     <div class="espace" id="espace" hidden>
       <p class="note" id="e-msg" aria-live="polite"></p>
       <div id="e-liste"></div>
@@ -1070,6 +1100,15 @@ section header > .kicker, .bloc header > .kicker { display: none; }
     <p class="note" id="s-paiem"></p>
     <div id="s-msgs"></div>
     <div class="rangee"><button class="btn" id="s-pay" type="button" data-pay data-ref="">Payer mon acompte</button><a class="btn ghost" id="s-notif" href="#" target="_blank" rel="noopener">Me prévenir à chaque étape</a><a class="btn ghost" id="s-wa" href="#" target="_blank" rel="noopener">Demander l'état</a></div>
+    <div class="pourquoi" id="s-pourquoi">
+      <h3>Pourquoi suivre ici</h3>
+      <div class="pq-g">
+        <div><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12a9 9 0 0115-6.7M21 12a9 9 0 01-15 6.7M18 3v3.5h-3.5M6 21v-3.5h3.5"/></svg><b>Suivi en direct</b><span>Ta page se met à jour toute seule dès qu'on avance ta commande.</span></div>
+        <div><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8h3l1.6-2.5h6.8L17 8h3v11H4z"/><circle cx="12" cy="13.5" r="3.5"/></svg><b>Preuve à chaque étape</b><span>Photo ou document, jamais une simple annonce.</span></div>
+        <div><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l7 3v5c0 4.5-3 8-7 10-4-2-7-5.5-7-10V6z"/><path d="M9 12l2.2 2.2L15.5 10"/></svg><b>Paiement vérifié</b><span>On confirme chaque paiement avant de lancer l'achat.</span></div>
+        <div><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 6h11v10H2zM13 10h5l3 3v3h-8z"/><circle cx="6" cy="18" r="2"/><circle cx="17" cy="18" r="2"/></svg><b>Livraison à Kinshasa</b><span>Avec vidéo de remise à la réception.</span></div>
+      </div>
+    </div>
   </section>
 
   <!-- 5. PARRAINER -->
@@ -1723,6 +1762,38 @@ section header > .kicker, .bloc header > .kicker { display: none; }
   function dateCourte(s) { if (!/^\d{4}-\d{2}-\d{2}$/.test(s || '')) return ''; var d = new Date(s + 'T12:00:00'); return d.getDate() + ' ' + ['janv.', 'févr.', 'mars', 'avr.', 'mai', 'juin', 'juil.', 'août', 'sept.', 'oct.', 'nov.', 'déc.'][d.getMonth()]; }
   var ETAPES_STOCK = [['Commande confirmée', 'Message WhatsApp'], ['Produit préparé', 'Photo du produit'], ['Remis au client', 'Photo ou vidéo de remise']];
   function etapesCour() { return (curOrd && curOrd.typ === 'stock') ? ETAPES_STOCK : (curOrd && curOrd.typ === 'expedition') ? ETAPES_EXP : ETAPES; }
+  /* Vue du Suivi : bandeau, livraison estimée, trajet, détails. Données réelles seulement. */
+  function fmtJour(s) { var m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(s || ''); return m ? m[3] + '/' + m[2] + '/' + m[1] : ''; }
+  function rendreVue(cran, ETAPES, N) {
+    var ban = $('s-banner'), est = $('s-est'), tr = $('s-trajet'), dt = $('s-details'), o = curOrd;
+    if (!o || o.ref === EXEMPLE || cran < 0) { ban.hidden = true; est.hidden = true; tr.hidden = true; dt.hidden = true; return; }
+    var liv = cran >= N, ST = o.typ === 'stock', mode = o.mode === 'bateau' ? 'bateau' : 'avion';
+    var titre = liv ? (ST ? 'Ta commande a été remise' : 'Ta commande est livrée') : ETAPES[cran][0];
+    var sous = liv ? 'Merci pour ta confiance.' : (cran + 1 < N ? 'Prochaine étape : ' + ETAPES[cran + 1][0] : 'Dernière étape avant la remise.');
+    ban.innerHTML = '<span class="ck"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></span><div><b>' + h(titre) + '</b><span>' + h(sous) + '</span></div>';
+    ban.hidden = false;
+    if (o.arr && fmtJour(o.arr) && !liv) { est.innerHTML = '<span>Livraison estimée</span><b>' + fmtJour(o.arr) + '</b>'; est.hidden = false; } else est.hidden = true;
+    var orig = ST ? 'Stock à Kinshasa' : (o.orig || 'Chine');
+    if (ST) tr.hidden = true;
+    else {
+      var p = liv ? 1 : Math.max(0, Math.min(1, cran / Math.max(1, N - 1))), P0 = [30, 92], P1 = [160, 6], P2 = [290, 92], t = p,
+        x = (1 - t) * (1 - t) * P0[0] + 2 * (1 - t) * t * P1[0] + t * t * P2[0], y = (1 - t) * (1 - t) * P0[1] + 2 * (1 - t) * t * P1[1] + t * t * P2[1];
+      var arc = 'M' + P0[0] + ' ' + P0[1] + ' Q' + P1[0] + ' ' + P1[1] + ' ' + P2[0] + ' ' + P2[1];
+      tr.innerHTML = '<h3>Trajet</h3><svg class="carte-t" viewBox="0 0 320 110" role="img" aria-label="Position estimée de ta commande entre ' + ea(orig) + ' et Kinshasa">' +
+        '<path d="' + arc + '" fill="none" stroke="#2a2826" stroke-width="3" stroke-dasharray="2 7" stroke-linecap="round"/>' +
+        '<path d="' + arc + '" fill="none" stroke="var(--orange)" stroke-width="3" stroke-linecap="round" pathLength="100" stroke-dasharray="' + Math.round(p * 100) + ' 100"/>' +
+        '<circle cx="' + P0[0] + '" cy="' + P0[1] + '" r="5" fill="var(--orange)"/><circle cx="' + P2[0] + '" cy="' + P2[1] + '" r="6" fill="var(--ok,#3ecf8e)"/>' +
+        '<circle cx="' + x.toFixed(1) + '" cy="' + y.toFixed(1) + '" r="13" fill="var(--orange)" stroke="#0e0e0f" stroke-width="3"/>' +
+        '<g transform="translate(' + (x - 8).toFixed(1) + ' ' + (y - 8).toFixed(1) + ') scale(.667)" fill="none" stroke="#111" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">' + (mode === 'bateau' ? '<path d="M3 17l2 3h14l2-3M5 17l1-6h12l1 6M12 11V4h4"/>' : '<path d="M2.5 13.5L21 4l-5.5 16-3.2-6.3z"/>') + '</g></svg>' +
+        '<div class="lbl"><span>' + h(orig) + '</span><span>Kinshasa</span></div>' +
+        '<p class="note" style="margin:6px 0 0">Position estimée selon l\'étape en cours : ' + h(liv ? 'livré' : ETAPES[cran][0].toLowerCase()) + '. Pas un suivi GPS.</p>';
+      tr.hidden = false;
+    }
+    var d0 = (o.dts && o.dts[0]) || o.maj || '', rows = [['N° de suivi', o.ref], ['Date de commande', fmtJour(d0)], ['Produit', o.prod], ['Origine', ST ? 'Stock à Kinshasa' : orig + ' · ' + (mode === 'bateau' ? 'Bateau' : 'Avion')], ['Destination', 'Kinshasa, RDC']];
+    if (o.arr && fmtJour(o.arr)) rows.push(['Arrivée prévue', fmtJour(o.arr)]);
+    dt.innerHTML = '<h3>Détails de l\'envoi</h3><dl>' + rows.filter(function (r) { return r[1]; }).map(function (r) { return '<div><dt>' + h(r[0]) + '</dt><dd>' + h(r[1]) + '</dd></div>'; }).join('') + '</dl>';
+    dt.hidden = false;
+  }
   function rendreSuivi(cran) {
     curCran = cran; var ETAPES = etapesCour(), N = ETAPES.length, ST = !!(curOrd && curOrd.typ === 'stock');
     $('v-suivi').classList.toggle('stock', ST);
@@ -1744,15 +1815,16 @@ section header > .kicker, .bloc header > .kicker { display: none; }
       var cl = i < cran ? 'fait' : i === cran ? 'cours' : 'todo';
       var pt = i < cran ? '<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>' : '';
       var pr = i < cran ? 'Preuve reçue : ' + e[1] : i === cran ? 'En cours : ' + e[1] : 'Preuve prévue : ' + e[1];
-      var dj = (curOrd && curOrd.dts && curOrd.dts[i] && i <= cran) ? dateCourte(curOrd.dts[i]) : ''; if (dj) pr += ' · ' + dj;
+      var dl = (curOrd && curOrd.dts && curOrd.dts[i] && i <= cran) ? dateLongue(curOrd.dts[i]) : '';
       var pho = (curOrd && curOrd.pr && curOrd.pr[i]) ? '<button type="button" class="ph" data-zoom="' + ea(curOrd.pr[i]) + '" data-t="' + ea(e[0]) + '" aria-label="Voir la photo : ' + ea(e[0]) + '"><img src="' + ea(curOrd.pr[i]) + '" alt="" loading="lazy"></button>' : '';
       var qcb = '';
       if (i === 3 && curOrd && curOrd.pr && curOrd.pr[3] && (!curOrd.typ || curOrd.typ === 'achat') && cran < 7 && curOrd.ref !== EXEMPLE) {
         qcb = curOrd.qc === 'ok' ? '<p class="qc-ok">✓ Tu as validé cette photo.</p>' : curOrd.qc === 'non' ? '<p class="qc-non">Tu as demandé un changement. On te répond sur WhatsApp.</p>' :
           '<div class="qc"><p class="note">C\'est bien le produit que tu veux ? Confirme avec ton téléphone.</p><input class="qc-tel" inputmode="tel" placeholder="Ton téléphone" autocomplete="tel" maxlength="30"><div class="rang"><button type="button" class="btn mini" data-qc="ok">Je valide</button><button type="button" class="btn ghost mini" data-qc="non">Je veux un changement</button></div><p class="note qc-msg" aria-live="polite"></p></div>';
       }
-      return '<li class="' + cl + '"><span class="pt">' + pt + '</span><div><h3>' + e[0] + '</h3><div class="preuve">' + pr + '</div>' + pho + qcb + '</div></li>';
+      return '<li class="' + cl + '"><span class="pt">' + pt + '</span><div><h3>' + iconeEtape(e[0], curOrd && curOrd.mode) + e[0] + '</h3>' + (dl ? '<div class="dj">' + h(dl) + '</div>' : '') + '<div class="preuve">' + pr + '</div>' + pho + qcb + '</div></li>';
     }).join('');
+    rendreVue(cran, ETAPES, N);
   }
   $('s-etapes').addEventListener('click', function (e) {
     var b = e.target.closest('[data-qc]'); if (!b || !curOrd) return;
@@ -3271,7 +3343,18 @@ section header > .kicker, .bloc header > .kicker { display: none; }
     fetch('/api/mes-commandes', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ tel: t }) })
       .then(function (r) { return r.ok ? r.json() : null; }).then(function (j) { if (j && (j.msgs || []).some(function (m) { return m.t > vuMsg(); })) $('t-suivi').classList.add('pt'); }).catch(function () {});
   })();
-  function iconeEtape() { return ''; }
+  function iconeEtape(nom, mode) {
+    var n = String(nom || '').toLowerCase(), d;
+    if (/demande|confirm/.test(n)) d = '<path d="M4 13l2-8h12l2 8v6H4z"/><path d="M4 13h5l1 2h4l1-2h5"/>';
+    else if (/devis/.test(n)) d = '<path d="M6 3h9l4 4v14H6z"/><path d="M14 3v5h5M9 13h7M9 17h5"/>';
+    else if (/acompte|pay/.test(n)) d = '<rect x="3" y="6" width="18" height="12" rx="2"/><path d="M3 10h18M7 15h3"/>';
+    else if (/achet/.test(n)) d = '<path d="M5 8h14l-1 12H6z"/><path d="M9 8V6a3 3 0 016 0v2"/>';
+    else if (/transit|exp[ée]di/.test(n)) d = mode === 'bateau' ? '<path d="M3 17l2 3h14l2-3M5 17l1-6h12l1 6M12 11V4h4"/>' : '<path d="M2.5 13.5L21 4l-5.5 16-3.2-6.3z"/>';
+    else if (/arriv|colis re|pr[ée]par/.test(n)) d = '<path d="M3 7.5L12 3l9 4.5v9L12 21l-9-4.5z"/><path d="M3 7.5L12 12l9-4.5M12 12v9"/>';
+    else if (/livr|remis/.test(n)) d = '<path d="M2 6h11v10H2zM13 10h5l3 3v3h-8z"/><circle cx="6" cy="18" r="2"/><circle cx="17" cy="18" r="2"/>';
+    else d = '<path d="M12 21s-6-5.5-6-11a6 6 0 0112 0c0 5.5-6 11-6 11z"/><circle cx="12" cy="10" r="2"/>';
+    return '<svg viewBox="0 0 24 24" aria-hidden="true">' + d + '</svg>';
+  }
   document.addEventListener('click', function (e) {
     var b = e.target.closest('[data-recu]'); if (!b) return;
     var r; try { r = JSON.parse(b.getAttribute('data-recu')); } catch (x) { return; }
@@ -3314,7 +3397,6 @@ section header > .kicker, .bloc header > .kicker { display: none; }
       ou = '';
     }
     if (ou) l.push('<div style="margin-top:6px;padding:10px 12px;border-left:3px solid var(--orange);background:#1d1b19;border-radius:6px;font-weight:600">' + h(ou) + '</div>');
-    if (o.arr && /^\d{4}-\d{2}-\d{2}$/.test(o.arr)) l.push('<div class="note">Arrivée prévue : <b>' + h(dateLongue(o.arr)) + '</b></div>');
     if (t > 0) {
       l.push('<div style="display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:6px"><div><div class="note">Total</div><b>' + usd(t) + '</b></div><div><div class="note">Payé</div><b style="color:var(--ok,#3ecf8e)">' + usd(p) + '</b></div><div><div class="note">Reste</div><b style="color:' + (reste ? 'var(--orange)' : 'var(--ok,#3ecf8e)') + '">' + (reste ? usd(reste) : 'Soldé ✓') + '</b></div></div>');
       l.push('<div style="height:6px;border-radius:3px;background:#2a2826;margin-top:6px;overflow:hidden"><div style="height:100%;width:' + Math.min(100, Math.round(p / t * 100)) + '%;background:var(--orange)"></div></div>');
