@@ -1062,7 +1062,7 @@ section header > .kicker, .bloc header > .kicker { display: none; }
     </header>
     <form id="form-suivi" class="recherche" autocomplete="off">
       <label for="s-code" class="lbl" style="position:absolute;left:-9999px">Référence de commande</label>
-      <input id="s-code" value="" placeholder="Ta référence ou ton téléphone" aria-label="Référence ou téléphone" spellcheck="false" autocapitalize="characters">
+      <input id="s-code" value="" placeholder="Ex. GDE-2612-AB3K ou ton téléphone" aria-label="Référence ou téléphone" spellcheck="false" autocapitalize="characters">
       <button class="btn" type="submit">Voir</button>
     </form>
     <p class="note" id="s-vide">Tape ta référence, ou le téléphone que tu as donné à la commande.</p>
@@ -1749,7 +1749,7 @@ section header > .kicker, .bloc header > .kicker { display: none; }
 
   /* 4. Suivi */
   var ETAPES = [
-    ['Demande reçue', 'Message WhatsApp'],
+    ['Demande reçue', 'Confirmation de ta demande'],
     ['Devis envoyé', 'Prix fournisseur, transport, douane, marge'],
     ['Acompte reçu', 'Capture du paiement'],
     ['Acheté chez le fournisseur', 'Photo du produit'],
@@ -1758,9 +1758,9 @@ section header > .kicker, .bloc header > .kicker { display: none; }
     ['Livré', 'Vidéo de remise']
   ];
   var EXEMPLE = '\u0000';
-  var ETAPES_EXP = [['Demande reçue', 'Message WhatsApp'], ['Devis envoyé', 'Transport et douane, avant tout paiement'], ['Acompte reçu', 'Capture du paiement'], ['Colis reçu chez nous', 'Photo du colis reçu'], ['En transit', 'Photo du colis expédié'], ['Arrivé à Kinshasa', 'Photo à l\'arrivée'], ['Livré', 'Vidéo de remise']];
+  var ETAPES_EXP = [['Demande reçue', 'Confirmation de ta demande'], ['Devis envoyé', 'Transport et douane, avant tout paiement'], ['Acompte reçu', 'Capture du paiement'], ['Colis reçu chez nous', 'Photo du colis reçu'], ['En transit', 'Photo du colis expédié'], ['Arrivé à Kinshasa', 'Photo à l\'arrivée'], ['Livré', 'Vidéo de remise']];
   function dateCourte(s) { if (!/^\d{4}-\d{2}-\d{2}$/.test(s || '')) return ''; var d = new Date(s + 'T12:00:00'); return d.getDate() + ' ' + ['janv.', 'févr.', 'mars', 'avr.', 'mai', 'juin', 'juil.', 'août', 'sept.', 'oct.', 'nov.', 'déc.'][d.getMonth()]; }
-  var ETAPES_STOCK = [['Commande confirmée', 'Message WhatsApp'], ['Produit préparé', 'Photo du produit'], ['Remis au client', 'Photo ou vidéo de remise']];
+  var ETAPES_STOCK = [['Commande confirmée', 'Confirmation de ta demande'], ['Produit préparé', 'Photo du produit'], ['Remis au client', 'Photo ou vidéo de remise']];
   function etapesCour() { return (curOrd && curOrd.typ === 'stock') ? ETAPES_STOCK : (curOrd && curOrd.typ === 'expedition') ? ETAPES_EXP : ETAPES; }
   /* Vue du Suivi : bandeau, livraison estimée, trajet, détails. Données réelles seulement. */
   function fmtJour(s) { var m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(s || ''); return m ? m[3] + '/' + m[2] + '/' + m[1] : ''; }
@@ -3513,7 +3513,7 @@ section header > .kicker, .bloc header > .kicker { display: none; }
         majPhoto({ ref: v, nom: '', prod: 'Commande d\'exemple', cran: 4, mode: 'avion', arr: '' });
       } else {
         curOrd = null; $('s-tag').textContent = 'Non reliée'; rendreSuivi(-1); majPhoto(null);
-        $('s-vide').innerHTML = 'Référence introuvable. Vérifie-la, ou demande son état sur <a class="lien-ex" href="' + wa('Bonjour GOD DID EXPRESS, je voudrais l\'état de ma commande, référence : ' + v) + '" target="_blank" rel="noopener">WhatsApp</a>.';
+        $('s-vide').innerHTML = 'Aucune commande trouvée pour « ' + h(v) + ' ». Une référence ressemble à <b>GDE-2612-AB3K</b>, et tu la reçois juste après ta commande. Tu peux aussi taper le téléphone donné à la commande. <button type="button" class="lien-ex" data-ask="' + ea('Je ne retrouve pas ma commande. Référence essayée : ' + v + '. ') + '">Demander de l\'aide</button> ou <button type="button" class="lien-ex" data-go="commander">passer une commande</button>.';
       }
     }
     if (o || v === EXEMPLE) { fin(o); return; }
