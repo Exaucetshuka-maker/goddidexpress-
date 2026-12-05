@@ -57,6 +57,17 @@ details > summary { cursor: pointer; font-weight: 600; min-height: 36px; display
 .pastille { display: inline-block; padding: 2px 8px; border-radius: 99px; font-size: 12px; border: 1px solid var(--ligne); color: var(--brume); }
 .pastille.on { border-color: var(--ok); color: var(--ok); }
 @media (max-width: 380px) { .g2 { grid-template-columns: 1fr; } }
+
+.cm-chip{border:1px solid var(--ligne,#2a2826);background:transparent;color:inherit;border-radius:20px;padding:6px 12px;font:inherit;font-size:13px;cursor:pointer}
+.cm-chip b{margin-left:6px}
+.cm-chip.on{background:var(--orange,#ff6a00);border-color:var(--orange,#ff6a00);color:#111}
+.cm-chip.rouge{border-color:#e5484d;color:#ff8a8d}.cm-chip.rouge.on{background:#e5484d;color:#fff}
+.cm-etat{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin:6px 0}
+.cm-etat .e{font-size:17px;font-weight:800;color:var(--orange,#ff6a00)}
+.cm-etat .p{font-size:12px;font-weight:800;letter-spacing:.04em}
+.cm-alerte{margin:4px 0;font-weight:700;color:#ff8a8d;font-size:13px}
+details.cm-edit{border-top:1px solid var(--ligne,#2a2826);margin-top:8px;padding-top:6px}
+details.cm-edit>summary{cursor:pointer;font-weight:700;padding:6px 0}
 </style>
 </head>
 <body>
@@ -88,7 +99,7 @@ details > summary { cursor: pointer; font-weight: 600; min-height: 36px; display
   <div class="wrap">
     <div class="onglets" role="tablist">
       <button class="btn ghost" role="tab" data-t="auj" aria-selected="true">Aujourd'hui</button>
-      <button class="btn ghost" role="tab" data-t="cmd" aria-selected="false">Commandes</button>
+      <button class="btn ghost" role="tab" data-t="cmd" aria-selected="false">Suivi colis</button>
       <button class="btn ghost" role="tab" data-t="dem" aria-selected="false">Demandes</button>
       <button class="btn ghost" role="tab" data-t="prod" aria-selected="false">Produits</button>
       <button class="btn ghost" type="button" id="plus-t" aria-expanded="false">Plus ▾</button>
@@ -282,8 +293,14 @@ details > summary { cursor: pointer; font-weight: 600; min-height: 36px; display
     </section>
 
     <section id="t-cmd" class="grille cache" style="gap:12px">
-      <p class="note">Suivi de tes colis. Le client tape sa référence sur le site (Plus, puis Suivi) et voit où est son colis. Les numéros de téléphone restent privés. Pour chaque colis, « Photo de position » crée une image avec les kilomètres parcourus et restants, à envoyer au client.</p>
-      <details class="carte" id="cm-ajout" open>
+      <p class="note">Tous tes colis au même endroit. Touche une étape pour filtrer, cherche par numéro, prénom, produit ou téléphone, avance un colis en un clic, et ouvre « Modifier cette commande » pour le reste. Le client voit les changements en direct dans son Suivi, après « Enregistrer et publier ».</p>
+      <div class="carte" id="cm-bord">
+        <div class="rang" style="justify-content:space-between;align-items:baseline"><strong>Tous mes colis</strong><span class="note" id="cm-bord-n"></span></div>
+        <div id="cm-chips" style="display:flex;gap:6px;flex-wrap:wrap;margin-top:8px"></div>
+      </div>
+      <div><label for="cm-q">Chercher</label><input id="cm-q" type="search" placeholder="Tape un numéro, un prénom ou un produit"></div>
+      <div id="cm-liste" class="grille"></div>
+      <details class="carte" id="cm-ajout">
         <summary>+ Nouvelle commande</summary>
         <div class="grille" style="margin-top:10px">
           <div class="grille g2"><div><label for="cm-nom">Prénom du client</label><input id="cm-nom" maxlength="40"></div><div><label for="cm-tel">Téléphone du client</label><input id="cm-tel" inputmode="tel" placeholder="0810000000"></div></div>
@@ -311,8 +328,6 @@ details > summary { cursor: pointer; font-weight: 600; min-height: 36px; display
         <button class="btn ghost" id="pt-add" type="button">+ Ajouter un partenaire</button>
         <div id="pt-bilan" class="note"></div>
       </details>
-      <div><label for="cm-q">Chercher</label><input id="cm-q" type="search" placeholder="Tape un numéro, un prénom ou un produit"></div>
-      <div id="cm-liste" class="grille"></div>
       <div id="cm-sortie" class="carte cache">
         <img id="cm-img" alt="Position du colis" style="width:100%;border-radius:6px;background:#05080f">
         <div class="rang"><button class="btn" id="cm-share" type="button">Envoyer l'image sur WhatsApp</button><a class="btn ghost" id="cm-save" download="position.png" style="text-decoration:none;display:inline-flex;align-items:center">Enregistrer l'image</a><a class="btn ghost" id="cm-chat" target="_blank" rel="noopener" style="text-decoration:none;display:none;align-items:center">Ouvrir la discussion du client</a></div>
@@ -1625,20 +1640,53 @@ details > summary { cursor: pointer; font-weight: 600; min-height: 36px; display
     var A = '23456789ABCDEFGHJKMNPQRSTUVWXYZ', b = new Uint8Array(4), o = ''; crypto.getRandomValues(b); for (var i = 0; i < 4; i++) o += A[b[i] % A.length];
     var d = new Date(); return 'GDE-' + String(d.getFullYear()).slice(2) + ('0' + (d.getMonth() + 1)).slice(-2) + '-' + o;
   }
+  var CM_F = 'tous', CM_OUVERT = {};
+  function cmFini(c) { return c.cran >= etp(c).length; }
+  function cmRetard(c) { return !!c.arr && !cmFini(c) && c.arr < jourJ(); }
+  function cmPaie(c) { var t = Number(c.total) || 0, p = Number(c.paye) || 0; return p > 0 && p >= t && t > 0 ? ['PAYÉ', '#4ade80'] : p > 0 ? ['ACOMPTE ' + p + ' / ' + t + ' $', '#ff6a00'] : [t ? 'PAS PAYÉ · ' + t + ' $' : 'PRIX À DONNER', '#ff8a8d']; }
+  function cmImpaye(c) { var t = Number(c.total) || 0, p = Number(c.paye) || 0; return !(t > 0 && p >= t); }
+  function cmCorrespond(c) {
+    if (CM_F === 'tous') return true;
+    if (CM_F === '#retard') return cmRetard(c);
+    if (CM_F === '#impaye') return cmImpaye(c) && !cmFini(c);
+    return cranNom2(c) === CM_F;
+  }
+  function rendreChips() {
+    var ordre = ETAPES.concat(ETAPES_STOCK), cnt = {}, ret = 0, imp = 0;
+    CMDS.forEach(function (c) { var l = cranNom2(c); cnt[l] = (cnt[l] || 0) + 1; if (cmRetard(c)) ret++; if (cmImpaye(c) && !cmFini(c)) imp++; });
+    var h = '<button type="button" class="cm-chip' + (CM_F === 'tous' ? ' on' : '') + '" data-f="tous">Tous<b>' + CMDS.length + '</b></button>';
+    var vus = {};
+    ordre.forEach(function (l) { if (cnt[l] && !vus[l]) { vus[l] = 1; h += '<button type="button" class="cm-chip' + (CM_F === l ? ' on' : '') + '" data-f="' + esc(l) + '">' + esc(l) + '<b>' + cnt[l] + '</b></button>'; } });
+    if (ret) h += '<button type="button" class="cm-chip rouge' + (CM_F === '#retard' ? ' on' : '') + '" data-f="#retard">En retard<b>' + ret + '</b></button>';
+    if (imp) h += '<button type="button" class="cm-chip rouge' + (CM_F === '#impaye' ? ' on' : '') + '" data-f="#impaye">Pas soldés<b>' + imp + '</b></button>';
+    $('cm-chips').innerHTML = h;
+  }
   function rendreCmds() {
     var q = $('cm-q').value.trim().toLowerCase();
-    $('cm-liste').innerHTML = CMDS.filter(function (c) { return !q || (c.nom + ' ' + c.prod + ' ' + c.ref + ' ' + (c.tel || '')).toLowerCase().indexOf(q) >= 0; }).map(function (c) {
+    rendreChips();
+    var L = CMDS.filter(function (c) { return cmCorrespond(c) && (!q || (c.nom + ' ' + c.prod + ' ' + c.ref + ' ' + (c.tel || '')).toLowerCase().indexOf(q) >= 0); });
+    $('cm-bord-n').textContent = L.length + ' affiché' + (L.length > 1 ? 's' : '') + ' sur ' + CMDS.length;
+    $('cm-liste').innerHTML = L.map(function (c) {
       var i = CMDS.indexOf(c), opts = (c.typ === 'stock' ? ETAPES_STOCK : ETAPES.concat(['Livré']).slice(0, 7)).map(function (e, n) { if (c.typ === 'expedition' && n === 3) e = 'Colis reçu chez nous'; return '<option value="' + n + '"' + (n === Math.min(etp(c).length - 1, c.cran) ? ' selected' : '') + '>' + (n + 1) + '. ' + esc(e) + '</option>'; }).join('');
-      return '<div class="carte" data-cm="' + i + '"><div class="rang" style="justify-content:space-between"><strong>' + esc(c.prod || 'Colis') + '</strong><span class="pastille">' + esc(source(c)) + ' · ' + esc(c.ref) + '</span></div>' + (QCM[c.ref] ? '<p class="note" style="margin:4px 0;font-weight:700;color:' + (QCM[c.ref].c === 'ok' ? '#4ade80' : '#ff6a00') + '">' + (QCM[c.ref].c === 'ok' ? '✓ Le client a validé la photo du produit' : 'Le client demande un changement sur la photo du produit') + '</p>' : '') +
+      var pa = cmPaie(c), last = Math.min(etp(c).length - 1, c.cran), ph = c.pr && c.pr[last];
+      return '<div class="carte" data-cm="' + i + '"><div class="rang" style="justify-content:space-between"><strong>' + esc(c.prod || 'Colis') + '</strong><span class="pastille">' + esc(source(c)) + ' · ' + esc(c.ref) + '</span></div>' +
+        '<div class="cm-etat"><span class="e">' + esc(cranNom2(c)) + '</span><span class="p" style="color:' + pa[1] + '">' + esc(pa[0]) + '</span></div>' +
+        (cmRetard(c) ? '<div class="cm-alerte">En retard : arrivée prévue le ' + esc(dateFr(c.arr)) + '</div>' : '') +
+        (QCM[c.ref] ? '<p class="note" style="margin:4px 0;font-weight:700;color:' + (QCM[c.ref].c === 'ok' ? '#4ade80' : '#ff6a00') + '">' + (QCM[c.ref].c === 'ok' ? '✓ Le client a validé la photo du produit' : 'Le client demande un changement sur la photo du produit') + '</p>' : '') +
         '<div class="note">' + esc(c.nom) + (c.tel ? ', ' + esc(c.tel) : '') + (c.typ === 'expedition' ? ' · expédition seulement' + (c.ou ? ' (colis chez : ' + esc(c.ou) + ')' : '') : '') + ' · ' + esc(c.orig || 'Chine') + ' → Kinshasa, par ' + (c.mode === 'bateau' ? 'bateau' : 'avion') + (c.arr ? ' · arrivée ' + esc(dateFr(c.arr)) : '') + '</div>' +
+        '<div class="rang" style="margin-top:6px"><button class="btn mini" data-ca="suiv" type="button"' + (cmFini(c) ? ' disabled' : '') + '>Étape suivante</button><button class="btn ghost mini" data-ca="msg" type="button">Prévenir le client</button>' + (c.tel ? '<a class="btn ghost mini" href="tel:' + esc(String(c.tel).replace(/[^\d+]/g, '')) + '">Appeler</a>' : '') + '</div>' +
+        '<details class="cm-edit" data-ref="' + esc(c.ref) + '"' + (CM_OUVERT[c.ref] ? ' open' : '') + '><summary>Modifier cette commande</summary>' +
         '<div class="grille g2"><div><label>Étape</label><select data-cf="cran">' + opts + '</select></div><div><label>Arrivée estimée</label><input type="date" data-cf="arr" value="' + esc(c.arr) + '"></div></div>' +
         '<div class="grille g2"><div><label>Livreur (affiché au client)</label><input data-cf="liv_nom" maxlength="40" value="' + esc((c.liv && c.liv.nom) || '') + '" placeholder="Ex. M. Kabasele"></div><div><label>Heure de livraison prévue</label><input data-cf="liv_heure" maxlength="40" value="' + esc((c.liv && c.liv.heure) || '') + '" placeholder="Ex. Aujourd\'hui 15h"></div></div>' +
         '<div><label>Téléphone du livreur (le client peut l\'appeler)</label><input data-cf="liv_tel" inputmode="tel" maxlength="30" value="' + esc((c.liv && c.liv.tel) || '') + '" placeholder="Ex. 0991234567"></div>' +
         '<div class="grille g2"><div><label>Total à payer ($)</label><input data-cf="total" inputmode="decimal" value="' + (c.total || '') + '" placeholder="Ex. 120"></div><div><label>Déjà payé ($)</label><input data-cf="paye" inputmode="decimal" value="' + (c.paye || '') + '" placeholder="Ex. 60"></div></div>' + '<div><label>Code partenaire utilisé (facultatif)</label><input data-cf="code" maxlength="30" style="text-transform:uppercase" value="' + esc(c.code || '') + '" placeholder="Ex. MARIE10"></div>' + '<div class="note" data-reste>' + (c.total > 0 ? 'Reste à payer : <b>' + Math.max(0, Math.round((c.total - (c.paye || 0)) * 100) / 100) + ' $</b>' : '') + '</div>' +
-        '<div class="rang" style="align-items:center">' + (c.pr && c.pr[Math.min(etp(c).length - 1, c.cran)] ? '<img src="' + esc(c.pr[Math.min(etp(c).length - 1, c.cran)]) + '" alt="Preuve" style="width:54px;height:54px;object-fit:cover;border-radius:6px"><button class="btn ghost mini" data-ca="preuve-x" type="button">Retirer la preuve</button>' : '') + '<button class="btn ghost mini" data-ca="etiq" type="button">Imprimer l\'étiquette QR</button><button class="btn ghost mini" data-ca="preuve" type="button">' + (c.pr && c.pr[Math.min(etp(c).length - 1, c.cran)] ? 'Changer la photo de preuve' : 'Ajouter la photo de preuve de cette étape') + '</button></div>' + '<div class="rang"><button class="btn mini" data-ca="suiv" type="button">Étape suivante</button><button class="btn mini" data-ca="msg" type="button">Prévenir le client</button><button class="btn ghost mini" data-ca="photo" type="button">Photo de position</button><button class="btn danger mini" data-ca="suppr" type="button">Supprimer</button></div></div>';
-    }).join('') || '<p class="note">Aucune commande pour le moment.</p>';
+        '<div class="rang" style="align-items:center">' + (ph ? '<img src="' + esc(ph) + '" alt="Preuve" style="width:54px;height:54px;object-fit:cover;border-radius:6px"><button class="btn ghost mini" data-ca="preuve-x" type="button">Retirer la preuve</button>' : '') + '<button class="btn ghost mini" data-ca="etiq" type="button">Imprimer l\'étiquette QR</button><button class="btn ghost mini" data-ca="preuve" type="button">' + (ph ? 'Changer la photo de preuve' : 'Ajouter la photo de preuve de cette étape') + '</button></div>' +
+        '<div class="rang"><button class="btn danger mini" data-ca="suppr" type="button">Supprimer</button></div></details></div>';
+    }).join('') || '<p class="note">' + (CMDS.length ? 'Aucun colis dans cette catégorie.' : 'Aucune commande pour le moment.') + '</p>';
     rendreClients(); rendreAuj();
   }
+  $('cm-chips').addEventListener('click', function (e) { var b = e.target.closest('[data-f]'); if (!b) return; CM_F = b.getAttribute('data-f'); rendreCmds(); });
+  $('cm-liste').addEventListener('toggle', function (e) { var d = e.target; if (d && d.classList && d.classList.contains('cm-edit')) { if (d.open) CM_OUVERT[d.getAttribute('data-ref')] = 1; else delete CM_OUVERT[d.getAttribute('data-ref')]; } }, true);
   function rendrePaie() {
     var L = PAIE.filter(function (x) { return x.st === 'attente'; }), R = PAIE.filter(function (x) { return x.st !== 'attente'; }).slice(0, 5);
     $('pa-liste').innerHTML = (L.map(function (x) {
