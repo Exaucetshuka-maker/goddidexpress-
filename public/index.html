@@ -1806,7 +1806,7 @@ section header > .kicker, .bloc header > .kicker { display: none; }
     var liv = cran >= N, ST = o.typ === 'stock', mode = o.mode === 'bateau' ? 'bateau' : 'avion';
     var titre = liv ? (ST ? 'Ta commande a été remise' : 'Ta commande est livrée') : ETAPES[cran][0];
     var sous = liv ? 'Merci pour ta confiance.' : (cran + 1 < N ? 'Prochaine étape : ' + ETAPES[cran + 1][0] : 'Dernière étape avant la remise.');
-    ban.innerHTML = '<span class="ck"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></span><div><b>' + h(titre) + '</b><span>' + h(sous) + '</span></div>';
+    ban.innerHTML = '<span class="ck"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></span><div><b>' + h(titre) + '</b><span>' + h(sous) + '</span>' + (o.lieu && !liv ? '<span style="display:block;margin-top:3px;color:var(--papier)">Position : ' + h(o.lieu) + '</span>' : '') + '</div>';
     ban.hidden = false;
     if (o.arr && fmtJour(o.arr) && !liv) { est.innerHTML = '<span>Livraison estimée</span><b>' + fmtJour(o.arr) + '</b>'; est.hidden = false; } else est.hidden = true;
     var orig = ST ? 'Stock à Kinshasa' : (o.orig || 'Chine');
@@ -1826,6 +1826,7 @@ section header > .kicker, .bloc header > .kicker { display: none; }
       tr.hidden = false;
     }
     var d0 = (o.dts && o.dts[0]) || o.maj || '', rows = [['N° de suivi', o.ref], ['Date de commande', fmtJour(d0)], ['Produit', o.prod], ['Origine', ST ? 'Stock à Kinshasa' : orig + ' · ' + (mode === 'bateau' ? 'Bateau' : 'Avion')], ['Destination', 'Kinshasa, RDC']];
+    if (o.lieu && !liv) rows.splice(3, 0, ['Position actuelle', o.lieu]);
     if (o.arr && fmtJour(o.arr)) rows.push(['Arrivée prévue', fmtJour(o.arr)]);
     dt.innerHTML = '<h3>Détails de l\'envoi</h3><dl>' + rows.filter(function (r) { return r[1]; }).map(function (r) { return '<div><dt>' + h(r[0]) + '</dt><dd>' + h(r[1]) + '</dd></div>'; }).join('') + '</dl>';
     dt.hidden = false;
@@ -3567,7 +3568,7 @@ section header > .kicker, .bloc header > .kicker { display: none; }
     fetch('/api/cmd/' + encodeURIComponent(v)).then(function (r) {
       if (r.status === 429) { toast('Trop d\'essais, réessayez dans quelques minutes'); fin(null); return null; }
       if (!r.ok) { fin(null); return null; }
-      return r.json().then(function (j) { if (String($('s-ref').textContent) !== v) return; fin({ ref: j.ref || v, nom: j.nom, prod: j.prod, cran: j.cran, mode: j.mode, orig: j.orig, typ: j.typ, ou: j.ou, arr: j.arr, liv: j.liv, pr: j.pr || [], dts: j.dts || [], qc: j.qc || '', pay: j.pay || null }); });
+      return r.json().then(function (j) { if (String($('s-ref').textContent) !== v) return; fin({ ref: j.ref || v, nom: j.nom, prod: j.prod, cran: j.cran, mode: j.mode, orig: j.orig, typ: j.typ, ou: j.ou, arr: j.arr, lieu: j.lieu, liv: j.liv, pr: j.pr || [], dts: j.dts || [], qc: j.qc || '', pay: j.pay || null }); });
     }).catch(function () { fin(null); });
   }
   $('form-suivi').addEventListener('submit', function (e) { e.preventDefault(); $('espace').hidden = true; chercherCmd($('s-code').value); });

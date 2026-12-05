@@ -707,7 +707,7 @@ async function traiter(request, env) {
       await env.GDE.put(k, String(n + 1), { expirationTtl: 600 });
       const c = (await cmdsEtDemandes(env)).find((x) => x.ref === mm[1].toUpperCase());
       if (!c) return json({ erreur: 'Référence introuvable' }, 404);
-      return json({ msgs: (await lireListe(env, 'msgs')).filter((m) => m.ref === c.ref).slice(-10).reverse().map((m) => ({ txt: m.txt, t: m.t, ph: m.ph || '' })), ref: c.ref, liv: c.liv && (c.liv.nom || c.liv.heure) ? { nom: String(c.liv.nom || ''), tel: String(c.liv.tel || ''), heure: String(c.liv.heure || '') } : null, total: Number(c.total) || 0, paye: Number(c.paye) || 0, att: Number(c.att) || 0, nom: c.nom, prod: c.prod, cran: c.cran, mode: c.mode, orig: c.orig || 'Chine', typ: c.typ || 'achat', ou: c.ou || '', arr: c.arr, maj: c.maj, pr: c.pr || [], dts: c.dts || [], qc: ((await lireQc(env))[c.ref] || {}).c || '', pays: (await lireListe(env, 'paiements')).filter((x) => x.ref === c.ref).slice(-8).reverse().map((x) => ({ montant: x.montant, op: x.op || '', t: x.t, st: x.st })), pay: (await lireListe(env, 'paiements')).filter((x) => x.ref === c.ref).slice(-1).map((x) => ({ st: x.st, montant: x.montant }))[0] || null });
+      return json({ msgs: (await lireListe(env, 'msgs')).filter((m) => m.ref === c.ref).slice(-10).reverse().map((m) => ({ txt: m.txt, t: m.t, ph: m.ph || '' })), ref: c.ref, lieu: c.lieu || '', liv: c.liv && (c.liv.nom || c.liv.heure) ? { nom: String(c.liv.nom || ''), tel: String(c.liv.tel || ''), heure: String(c.liv.heure || '') } : null, total: Number(c.total) || 0, paye: Number(c.paye) || 0, att: Number(c.att) || 0, nom: c.nom, prod: c.prod, cran: c.cran, mode: c.mode, orig: c.orig || 'Chine', typ: c.typ || 'achat', ou: c.ou || '', arr: c.arr, maj: c.maj, pr: c.pr || [], dts: c.dts || [], qc: ((await lireQc(env))[c.ref] || {}).c || '', pays: (await lireListe(env, 'paiements')).filter((x) => x.ref === c.ref).slice(-8).reverse().map((x) => ({ montant: x.montant, op: x.op || '', t: x.t, st: x.st })), pay: (await lireListe(env, 'paiements')).filter((x) => x.ref === c.ref).slice(-1).map((x) => ({ st: x.st, montant: x.montant }))[0] || null });
     }
 
     /* Tout ce qui suit demande d'être connecté */
@@ -832,9 +832,9 @@ async function traiter(request, env) {
     if (p === '/api/cmds' && request.method === 'GET') return json({ cmds: await lireListe(env, 'cmds'), qc: await lireQc(env) });
     if (p === '/api/msg' && request.method === 'POST') {
       let b; try { b = await lireObjet(request); } catch (e) { return json({ erreur: 'Requête invalide' }, 400); }
-      const tl = finTel(b.tel), tx = txt(b.txt, 400);
-      if (tl.length < 8 || !tx) return json({ erreur: 'Numéro ou message manquant.' }, 400);
-      await ajouterMsgs(env, [{ id: Date.now().toString(36) + Math.random().toString(36).slice(2, 5), tel: tl, ref: String(b.ref || '').toUpperCase().replace(/[^A-Z0-9-]/g, '').slice(0, 30), txt: tx, t: Date.now(), auto: false }]);
+      const tl = finTel(b.tel), tx = txt(b.txt, 400), ph = /^\/api\/img\/[A-Za-z0-9_-]{1,40}(\?v=\d+)?$/.test(String(b.ph || '')) ? String(b.ph) : '';
+      if (tl.length < 8 || (!tx && !ph)) return json({ erreur: 'Numéro, message ou photo manquant.' }, 400);
+      await ajouterMsgs(env, [{ id: Date.now().toString(36) + Math.random().toString(36).slice(2, 5), tel: tl, ref: String(b.ref || '').toUpperCase().replace(/[^A-Z0-9-]/g, '').slice(0, 30), txt: tx || 'Nouvelle photo de ta commande.', ph, t: Date.now(), auto: false }]);
       return json({ ok: true });
     }
     if (p === '/api/cmds' && request.method === 'PUT') {
@@ -842,13 +842,13 @@ async function traiter(request, env) {
       const vues = new Set(), dt = (v) => (/^\d{4}-\d{2}-\d{2}$/.test(String(v || '')) ? String(v) : '');
       const propre = (Array.isArray(b.cmds) ? b.cmds : []).slice(0, 400).map((c) => ({
         ref: String(c.ref || '').toUpperCase().replace(/[^A-Z0-9-]/g, ''), nom: txt(c.nom, 40), tel: txt(c.tel, 30), prod: txt(c.prod, 100),
-        cran: Math.max(0, Math.min(7, Math.round(nombre(c.cran)))), mode: c.mode === 'bateau' ? 'bateau' : 'avion', orig: ['Chine', 'Dubaï', 'Istanbul', 'Stock'].includes(c.orig) ? c.orig : 'Chine', typ: c.typ === 'expedition' ? 'expedition' : c.typ === 'stock' ? 'stock' : 'achat', ou: txt(c.ou, 80), code: txt(c.code, 30).toUpperCase().replace(/[^A-Z0-9_-]/g, ''), total: Math.max(0, Math.min(1e6, nombre(c.total))), att: Math.max(0, Math.min(1e6, nombre(c.att))), paye: Math.max(0, Math.min(1e6, nombre(c.paye))), arr: dt(c.arr), liv: { nom: txt(c.liv && c.liv.nom, 40), tel: txt(c.liv && c.liv.tel, 30), heure: txt(c.liv && c.liv.heure, 40) }, maj: dt(c.maj) || new Date().toISOString().slice(0, 10), pr: (Array.isArray(c.pr) ? c.pr : []).slice(0, 8).map((x) => (typeof x === 'string' && /^\/api\/img\/[A-Za-z0-9_-]{1,40}(\?v=\d+)?$/.test(x) ? x : '')), dts: (Array.isArray(c.dts) ? c.dts : []).slice(0, 8).map((x) => dt(x)),
+        cran: Math.max(0, Math.min(7, Math.round(nombre(c.cran)))), mode: c.mode === 'bateau' ? 'bateau' : 'avion', orig: ['Chine', 'Dubaï', 'Istanbul', 'Stock'].includes(c.orig) ? c.orig : 'Chine', typ: c.typ === 'expedition' ? 'expedition' : c.typ === 'stock' ? 'stock' : 'achat', ou: txt(c.ou, 80), code: txt(c.code, 30).toUpperCase().replace(/[^A-Z0-9_-]/g, ''), total: Math.max(0, Math.min(1e6, nombre(c.total))), att: Math.max(0, Math.min(1e6, nombre(c.att))), paye: Math.max(0, Math.min(1e6, nombre(c.paye))), arr: dt(c.arr), lieu: txt(c.lieu, 60), liv: { nom: txt(c.liv && c.liv.nom, 40), tel: txt(c.liv && c.liv.tel, 30), heure: txt(c.liv && c.liv.heure, 40) }, maj: dt(c.maj) || new Date().toISOString().slice(0, 10), pr: (Array.isArray(c.pr) ? c.pr : []).slice(0, 8).map((x) => (typeof x === 'string' && /^\/api\/img\/[A-Za-z0-9_-]{1,40}(\?v=\d+)?$/.test(x) ? x : '')), dts: (Array.isArray(c.dts) ? c.dts : []).slice(0, 8).map((x) => dt(x)),
       })).filter((c) => /^[A-Z0-9-]{4,30}$/.test(c.ref) && !vues.has(c.ref) && vues.add(c.ref));
       const avant = await lireListe(env, 'cmds'), auto = [];
       propre.forEach((c) => {
         const o = avant.find((x) => x.ref === c.ref), tl = finTel(c.tel); if (!o || tl.length < 8) return;
         const noms = NOMS_ET[c.typ] || NOMS_ET.achat;
-        if (c.cran > o.cran) auto.push({ id: Date.now().toString(36) + Math.random().toString(36).slice(2, 5), tel: tl, ref: c.ref, txt: c.cran >= noms.length ? 'Ta commande ' + c.ref + ' est terminée. Merci !' : 'Ta commande ' + c.ref + ' avance : ' + noms[c.cran] + '.', t: Date.now(), auto: true });
+        if (c.cran > o.cran) auto.push({ id: Date.now().toString(36) + Math.random().toString(36).slice(2, 5), tel: tl, ref: c.ref, txt: c.cran >= noms.length ? 'Ta commande ' + c.ref + ' est terminée. Merci !' : 'Ta commande ' + c.ref + ' avance : ' + noms[c.cran] + '.' + (c.lieu ? ' Position : ' + c.lieu + '.' : ''), t: Date.now(), auto: true });
         (c.pr || []).forEach((u, i) => { if (u && !(o.pr || [])[i]) auto.push({ id: Date.now().toString(36) + Math.random().toString(36).slice(2, 5) + i, tel: tl, ref: c.ref, txt: 'Nouvelle photo ou preuve ajoutée à ta commande ' + c.ref + ' : ' + (noms[i] || 'étape') + '.', ph: u, t: Date.now(), auto: true }); });
       });
       await env.GDE.put('cmds', JSON.stringify(propre)); await toucher(env);

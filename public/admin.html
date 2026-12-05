@@ -68,6 +68,8 @@ details > summary { cursor: pointer; font-weight: 600; min-height: 36px; display
 .cm-alerte{margin:4px 0;font-weight:700;color:#ff8a8d;font-size:13px}
 details.cm-edit{border-top:1px solid var(--ligne,#2a2826);margin-top:8px;padding-top:6px}
 details.cm-edit>summary{cursor:pointer;font-weight:700;padding:6px 0}
+details.cm-maj{border-top:1px solid var(--ligne,#2a2826);margin-top:8px;padding-top:6px}
+details.cm-maj>summary{cursor:pointer;font-weight:800;padding:6px 0;color:var(--orange,#ff6a00)}
 </style>
 </head>
 <body>
@@ -1640,7 +1642,7 @@ details.cm-edit>summary{cursor:pointer;font-weight:700;padding:6px 0}
     var A = '23456789ABCDEFGHJKMNPQRSTUVWXYZ', b = new Uint8Array(4), o = ''; crypto.getRandomValues(b); for (var i = 0; i < 4; i++) o += A[b[i] % A.length];
     var d = new Date(); return 'GDE-' + String(d.getFullYear()).slice(2) + ('0' + (d.getMonth() + 1)).slice(-2) + '-' + o;
   }
-  var CM_F = 'tous', CM_OUVERT = {};
+  var CM_F = 'tous', CM_OUVERT = {}, CM_PH = {};
   function cmFini(c) { return c.cran >= etp(c).length; }
   function cmRetard(c) { return !!c.arr && !cmFini(c) && c.arr < jourJ(); }
   function cmPaie(c) { var t = Number(c.total) || 0, p = Number(c.paye) || 0; return p > 0 && p >= t && t > 0 ? ['PAYÉ', '#4ade80'] : p > 0 ? ['ACOMPTE ' + p + ' / ' + t + ' $', '#ff6a00'] : [t ? 'PAS PAYÉ · ' + t + ' $' : 'PRIX À DONNER', '#ff8a8d']; }
@@ -1675,6 +1677,12 @@ details.cm-edit>summary{cursor:pointer;font-weight:700;padding:6px 0}
         (QCM[c.ref] ? '<p class="note" style="margin:4px 0;font-weight:700;color:' + (QCM[c.ref].c === 'ok' ? '#4ade80' : '#ff6a00') + '">' + (QCM[c.ref].c === 'ok' ? '✓ Le client a validé la photo du produit' : 'Le client demande un changement sur la photo du produit') + '</p>' : '') +
         '<div class="note">' + esc(c.nom) + (c.tel ? ', ' + esc(c.tel) : '') + (c.typ === 'expedition' ? ' · expédition seulement' + (c.ou ? ' (colis chez : ' + esc(c.ou) + ')' : '') : '') + ' · ' + esc(c.orig || 'Chine') + ' → Kinshasa, par ' + (c.mode === 'bateau' ? 'bateau' : 'avion') + (c.arr ? ' · arrivée ' + esc(dateFr(c.arr)) : '') + '</div>' +
         '<div class="rang" style="margin-top:6px"><button class="btn mini" data-ca="suiv" type="button"' + (cmFini(c) ? ' disabled' : '') + '>Étape suivante</button><button class="btn ghost mini" data-ca="msg" type="button">Prévenir le client</button>' + (c.tel ? '<a class="btn ghost mini" href="tel:' + esc(String(c.tel).replace(/[^\d+]/g, '')) + '">Appeler</a>' : '') + '</div>' +
+        '<details class="cm-maj" data-ref="' + esc(c.ref) + '"' + (CM_OUVERT['maj' + c.ref] ? ' open' : '') + '><summary>Mettre à jour pour le client</summary>' +
+        '<div class="note" style="margin:4px 0 8px">Le client le voit tout de suite dans son Suivi, sans que tu aies à enregistrer.</div>' +
+        '<div class="grille"><div><label>Étape</label><select data-mj="cran">' + opts + '</select></div><div><label>Où est le colis ?</label><input data-mj="lieu" maxlength="60" value="' + esc(c.lieu || '') + '" placeholder="Ex. Entrepôt de Guangzhou"></div></div>' +
+        '<div><label>Message pour le client (facultatif)</label><textarea data-mj="txt" rows="2" maxlength="400" placeholder="Ex. Ton colis a quitté l\'entrepôt ce matin."></textarea></div>' +
+        '<div class="rang" style="align-items:center;margin-top:6px"><label class="btn ghost mini" style="cursor:pointer">Ajouter une photo<input type="file" accept="image/*" data-mj="photo" style="display:none"></label><span class="note" data-mj-ph>' + (CM_PH[c.ref] ? 'Photo prête à envoyer' : 'Aucune photo') + '</span></div>' +
+        '<div class="rang" style="margin-top:8px"><button class="btn" type="button" data-ca="envoyer">Envoyer au client</button></div><p class="note" data-mj-msg aria-live="polite"></p></details>' +
         '<details class="cm-edit" data-ref="' + esc(c.ref) + '"' + (CM_OUVERT[c.ref] ? ' open' : '') + '><summary>Modifier cette commande</summary>' +
         '<div class="grille g2"><div><label>Étape</label><select data-cf="cran">' + opts + '</select></div><div><label>Arrivée estimée</label><input type="date" data-cf="arr" value="' + esc(c.arr) + '"></div></div>' +
         '<div class="grille g2"><div><label>Livreur (affiché au client)</label><input data-cf="liv_nom" maxlength="40" value="' + esc((c.liv && c.liv.nom) || '') + '" placeholder="Ex. M. Kabasele"></div><div><label>Heure de livraison prévue</label><input data-cf="liv_heure" maxlength="40" value="' + esc((c.liv && c.liv.heure) || '') + '" placeholder="Ex. Aujourd\'hui 15h"></div></div>' +
@@ -1686,7 +1694,7 @@ details.cm-edit>summary{cursor:pointer;font-weight:700;padding:6px 0}
     rendreClients(); rendreAuj();
   }
   $('cm-chips').addEventListener('click', function (e) { var b = e.target.closest('[data-f]'); if (!b) return; CM_F = b.getAttribute('data-f'); rendreCmds(); });
-  $('cm-liste').addEventListener('toggle', function (e) { var d = e.target; if (d && d.classList && d.classList.contains('cm-edit')) { if (d.open) CM_OUVERT[d.getAttribute('data-ref')] = 1; else delete CM_OUVERT[d.getAttribute('data-ref')]; } }, true);
+  $('cm-liste').addEventListener('toggle', function (e) { var d = e.target; if (d && d.classList && d.classList.contains('cm-edit')) { if (d.open) CM_OUVERT[d.getAttribute('data-ref')] = 1; else delete CM_OUVERT[d.getAttribute('data-ref')]; } else if (d && d.classList && d.classList.contains('cm-maj')) { if (d.open) CM_OUVERT['maj' + d.getAttribute('data-ref')] = 1; else delete CM_OUVERT['maj' + d.getAttribute('data-ref')]; } }, true);
   function rendrePaie() {
     var L = PAIE.filter(function (x) { return x.st === 'attente'; }), R = PAIE.filter(function (x) { return x.st !== 'attente'; }).slice(0, 5);
     $('pa-liste').innerHTML = (L.map(function (x) {
@@ -1780,12 +1788,39 @@ details.cm-edit>summary{cursor:pointer;font-weight:700;padding:6px 0}
     cmTouch(c); CMDS.unshift(c); ['cm-nom', 'cm-tel', 'cm-prod', 'cm-arr', 'cm-ou'].forEach(function (id) { $(id).value = ''; }); rendreCmds(); infoEtat('Commande créée : ' + ref + '. Pense à enregistrer.', 'ok');
   });
   $('cm-liste').addEventListener('change', function (e) {
+    var ph = e.target.getAttribute('data-mj') === 'photo' ? e.target : null;
+    if (ph) {
+      var card = ph.closest('[data-cm]'), cc = CMDS[Number(card.getAttribute('data-cm'))], st = card.querySelector('[data-mj-ph]'); if (!ph.files[0]) return;
+      st.textContent = 'Envoi de la photo…';
+      envoyerPhoto('mj' + String(cc.ref).replace(/[^A-Za-z0-9]/g, '') + Date.now().toString(36), ph.files[0]).then(function (u) { CM_PH[cc.ref] = u; st.textContent = 'Photo prête à envoyer'; }).catch(function (er) { st.textContent = (er && er.message) || 'Photo non envoyée.'; });
+      return;
+    }
+    if (e.target.getAttribute('data-mj')) return;
     var f = e.target.getAttribute('data-cf'); if (!f) return; var c = CMDS[Number(e.target.closest('[data-cm]').getAttribute('data-cm'))];
     if (f.indexOf('liv_') === 0) { c.liv = c.liv || {}; c.liv[f.slice(4)] = e.target.value.trim(); cmTouch(c); return; }
     if (f === 'code') { c.code = e.target.value.trim().toUpperCase().replace(/[^A-Z0-9_-]/g, ''); cmTouch(c); rendrePart(); return; } if (f === 'cran') c.cran = Number(e.target.value); else if (f === 'arr') c.arr = e.target.value; else if (f === 'total' || f === 'paye') { c[f] = Number(String(e.target.value).replace(',', '.')) || 0; cmTouch(c); var rs = e.target.closest('[data-cm]').querySelector('[data-reste]'); if (rs) rs.innerHTML = c.total > 0 ? 'Reste à payer : <b>' + Math.max(0, Math.round((c.total - (c.paye || 0)) * 100) / 100) + ' $</b>' : ''; return; } cmTouch(c); rendreCmds();
   });
   $('cm-liste').addEventListener('click', function (e) {
     var b = e.target.closest('[data-ca]'); if (!b) return; var c = CMDS[Number(b.closest('[data-cm]').getAttribute('data-cm'))], a = b.getAttribute('data-ca');
+    if (a === 'envoyer') {
+      var box = b.closest('.cm-maj'), cr = box.querySelector('[data-mj="cran"]'), lieu = box.querySelector('[data-mj="lieu"]').value.trim(), tx = box.querySelector('[data-mj="txt"]').value.trim(), mm = box.querySelector('[data-mj-msg]');
+      var photo = CM_PH[c.ref] || '', chg = Number(cr.value) !== c.cran || lieu !== (c.lieu || '');
+      if (!chg && !tx && !photo) { mm.textContent = 'Rien à envoyer : change l\'étape, la position, écris un message ou ajoute une photo.'; return; }
+      b.disabled = true; mm.textContent = 'Envoi…';
+      var avant = { cran: c.cran, lieu: c.lieu };
+      if (chg) { c.cran = Number(cr.value); c.lieu = lieu; cmTouch(c); }
+      var chaine = chg ? api('/api/cmds', { method: 'PUT', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ cmds: CMDS }) }) : Promise.resolve({ ok: true });
+      chaine.then(function (r) {
+        if (!r.ok) throw new Error((r.j && r.j.erreur) || 'Enregistrement impossible');
+        if (!tx && !photo) return { ok: true };
+        if (!c.tel) throw new Error('Cette commande n\'a pas de téléphone : le message ne peut pas partir.');
+        return api('/api/msg', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ tel: c.tel, ref: c.ref, txt: tx, ph: photo }) });
+      }).then(function (r) {
+        if (!r.ok) throw new Error((r.j && r.j.erreur) || 'Message non envoyé');
+        delete CM_PH[c.ref]; cmDirty = false; rendreCmds(); infoEtat('Envoyé : ' + c.nom + ' voit la mise à jour dans son Suivi.', 'ok');
+      }).catch(function (er) { c.cran = avant.cran; c.lieu = avant.lieu; b.disabled = false; mm.textContent = (er && er.message) || 'Envoi impossible.'; });
+      return;
+    }
     if (a === 'suiv') { c.cran = Math.min(c.typ === 'stock' ? 3 : 7, c.cran + 1); cmTouch(c); rendreCmds(); }
     else if (a === 'etiq') {
       var url = 'https://goddidexpress.com/?s=' + c.ref; if (url.length > 42) url = url.slice(8);
