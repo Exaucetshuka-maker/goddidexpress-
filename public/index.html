@@ -1,5 +1,23 @@
 <!doctype html><html lang="fr"><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}
 .rsg.off { display: none; }
+
+/* Commander : mise en page maquette */
+#form-cmd{background:var(--carbone);border:1px solid var(--ligne);border-radius:12px;padding:16px;margin-top:14px}
+.cm-step{display:flex;align-items:center;gap:10px;margin:14px 0 6px;font-size:16px}
+.cm-step:first-child{margin-top:0}
+.cm-step i{flex:none;width:26px;height:26px;border-radius:50%;background:var(--orange);color:var(--sur-orange,#111);display:grid;place-items:center;font-style:normal;font-weight:800;font-size:13px}
+.sr{position:absolute;width:1px;height:1px;opacity:0;overflow:hidden;pointer-events:none}
+.cm-photo{display:flex;align-items:center;justify-content:center;gap:10px;min-height:56px;padding:12px;border:2px dashed var(--orange);border-radius:10px;cursor:pointer;font-weight:700}
+.cm-photo svg{width:26px;height:26px;fill:none;stroke:var(--orange);stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.sr:focus+.cm-photo,.cm-photo:active{background:rgba(255,106,19,.1)}
+.cm-stock{margin-top:18px}.cm-stock h3{margin:0 0 4px;font-size:16px}
+.cm-st-g{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.cm-st{display:grid;gap:6px;align-content:start;padding:10px;border:1px solid var(--ligne);border-radius:10px;background:var(--carbone)}
+.cm-st img{width:100%;height:110px;object-fit:cover;border-radius:8px;display:block}
+.cm-st b{font-size:13.5px;line-height:1.25}
+.cm-st .px{font-size:17px;font-weight:800;color:var(--orange)}
+.cm-st .btn{min-height:40px;font-size:13px;width:100%}
+.cm-st .dispo{justify-self:start}
 </style><style id="voy-css">
 .vid{position:relative;border:1px solid var(--ligne);border-radius:4px;overflow:hidden;background:#000;aspect-ratio:9/16;max-height:72vh;margin:0 auto;width:min(100%,380px)}
 .vid video{width:100%;height:100%;object-fit:cover;display:block}
@@ -871,27 +889,30 @@ section header > .kicker, .bloc header > .kicker { display: none; }
     <header>
       <div class="kicker">Commande sur mesure</div>
       <h2>Demandez, on cherche</h2>
-      <p>Décris le produit. Tu reçois un devis détaillé : prix fournisseur, transport et douane. Tu paies l'acompte seulement après l'avoir validé.</p>
+      <p>Chine, Dubaï, Turquie ou stock à Kinshasa : dis-nous ce que tu veux, on s'occupe du reste.</p>
     </header>
+    <div class="s-banner" id="cm-banner"><span class="ck"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></span><div><b>Un devis avant de payer</b><span>Prix du produit, transport et douane. Tu paies l'acompte seulement après l'avoir validé.</span></div></div>
     <div class="carte" id="cm-dernier" hidden style="margin:0 0 14px;display:none;justify-content:space-between;align-items:center;gap:10px"><div><div class="note">Ta dernière commande</div><b id="cm-dernier-ref"></b></div><button class="btn ghost mini" type="button" id="cm-dernier-go">Suivre</button></div>
     <form id="form-cmd" autocomplete="on">
-      <div class="kicker" style="margin-top:6px">1 · Toi</div>
+      <div class="cm-step"><i>1</i><b>Toi</b></div>
       <div class="duo">
         <div class="champ"><label for="o-nom">Ton nom</label><input id="o-nom" name="nom" required placeholder="Ex. Marie"></div>
         <div class="champ"><label for="o-tel">Téléphone WhatsApp</label><input id="o-tel" name="tel" type="tel" inputmode="tel" required placeholder="+243 …"></div>
       </div>
-      <div class="kicker" style="margin-top:6px">2 · Ton produit</div>
+      <div class="cm-step"><i>2</i><b>Ton produit</b></div>
       <div class="champ"><label for="o-cat">Catégorie</label>
           <select id="o-cat" required></select></div>
       <div class="champ"><label for="o-desc">Produit recherché</label>
         <textarea id="o-desc" required placeholder="Marque, modèle, taille, couleur…"></textarea></div>
-      <div class="champ"><label for="o-photo">Photo du produit (facultatif)</label><input id="o-photo" type="file" accept="image/*"><img id="o-prev" alt="" hidden style="width:100%;max-height:220px;object-fit:cover;border-radius:6px;margin-top:6px"></div>
+      <div class="champ"><label>Photo du produit (facultatif)</label>
+        <label class="cm-photo" for="o-photo"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8h3l1.6-2.5h6.8L17 8h3v11H4z"/><circle cx="12" cy="13.5" r="3.5"/></svg><span id="o-photo-t">Ajouter une photo</span></label>
+        <input id="o-photo" class="sr" type="file" accept="image/*"><img id="o-prev" alt="" hidden style="width:100%;max-height:220px;object-fit:cover;border-radius:6px;margin-top:6px"></div>
       <div class="champ"><label for="o-lien">Lien du produit (facultatif)</label><input id="o-lien" inputmode="url" maxlength="300" placeholder="https://…"></div>
       <div class="duo">
         <div class="champ"><label for="o-qte">Quantité</label><input id="o-qte" type="number" min="1" value="1" inputmode="numeric"></div>
         <div class="champ"><label for="o-budget">Budget total en USD (facultatif)</label><input id="o-budget" type="number" min="0" step="1" inputmode="decimal" placeholder="Ex. 120"></div>
       </div>
-      <div class="kicker" style="margin-top:6px">3 · Livraison</div>
+      <div class="cm-step"><i>3</i><b>Livraison</b></div>
       <div class="champ"><label for="o-commune">Commune de livraison</label>
           <select id="o-commune" required></select></div>
       <div class="champ"><label>Transport</label>
@@ -900,7 +921,7 @@ section header > .kicker, .bloc header > .kicker { display: none; }
           <label class="carte" style="display:flex;gap:8px;align-items:flex-start;padding:10px;cursor:pointer"><input type="radio" name="o-mode" value="bateau" style="margin-top:3px;width:auto;flex:none;min-height:0;padding:0"><span><b>Bateau</b><br><span class="note">Moins cher, plus long</span></span></label>
         </div>
         <p class="note" style="margin:4px 0 0">Le devis confirme le prix et la date d'arrivée pour ton choix.</p></div>
-      <div class="kicker" style="margin-top:6px">4 · Avantages (facultatif)</div>
+      <div class="cm-step"><i>4</i><b>Avantages (facultatif)</b></div>
       <div class="duo">
         <div class="champ"><label for="o-promo">Code promo (facultatif)</label><input id="o-promo" autocomplete="off" style="text-transform:uppercase"></div>
         <div class="champ"><label for="o-membre">Code membre (facultatif)</label><input id="o-membre" autocomplete="off" style="text-transform:uppercase" placeholder="Ex. MARIE-4K2"></div>
@@ -909,6 +930,21 @@ section header > .kicker, .bloc header > .kicker { display: none; }
       <p class="note">Tu ne paies rien maintenant. On te répond avec le devis exact : prix du produit, transport, douane et acompte.</p>
       <button class="btn" type="submit">Envoyer ma commande</button>
     </form>
+    <div class="cm-stock" id="cm-stock" hidden>
+      <h3>Produits en stock · achat immédiat</h3>
+      <p class="note" style="margin:0 0 8px">Déjà à Kinshasa. Tu paies, on te remet ton produit.</p>
+      <div class="cm-st-g" id="cm-stock-g"></div>
+      <button class="btn ghost" type="button" data-go="catalogue" style="margin-top:10px;width:100%">Voir tout le catalogue</button>
+    </div>
+    <div class="pourquoi">
+      <h3>Pourquoi commander ici</h3>
+      <div class="pq-g">
+        <div><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h9l4 4v14H6z"/><path d="M14 3v5h5M9 13h7M9 17h5"/></svg><b>Devis avant paiement</b><span>Tu connais le prix exact avant de payer quoi que ce soit.</span></div>
+        <div><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12a9 9 0 0115-6.7M21 12a9 9 0 01-15 6.7M18 3v3.5h-3.5M6 21v-3.5h3.5"/></svg><b>Suivi en direct</b><span>Une référence, et ta commande se met à jour toute seule.</span></div>
+        <div><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8h3l1.6-2.5h6.8L17 8h3v11H4z"/><circle cx="12" cy="13.5" r="3.5"/></svg><b>Preuve à chaque étape</b><span>Photo ou document, jamais une simple annonce.</span></div>
+        <div><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 6h11v10H2zM13 10h5l3 3v3h-8z"/><circle cx="6" cy="18" r="2"/><circle cx="17" cy="18" r="2"/></svg><b>Livraison à Kinshasa</b><span>Avec vidéo de remise à la réception.</span></div>
+      </div>
+    </div>
     <div class="etiquette" id="etiquette" hidden>
       <div class="sceau" id="sceau" aria-hidden="true">Reçu<br>GDE</div>
       <div class="tete"><b>Demande de colis</b><span class="ref" id="et-ref">GDE-0000-0000</span></div>
@@ -1663,7 +1699,7 @@ section header > .kicker, .bloc header > .kicker { display: none; }
           '<p class="note">On vérifie ta demande et on te répond avec le devis exact, ici dans le Suivi. Tu ne paies qu\'après avoir validé le devis.</p>' +
           (ac0 ? '<button class="btn" type="button" data-pay data-ref="' + ea(x.j.ref) + '" data-mt="' + ea(ac0) + '" data-tot="' + ea(tot) + '">Payer mon acompte</button>' : '') +
           '<button class="btn ' + (ac0 ? 'ghost' : '') + '" type="button" data-suivre="' + ea(x.j.ref) + '">Suivre ma commande</button>');
-        $('form-cmd').reset(); O_PH = ''; $('o-prev').hidden = true; majAcompte();
+        $('form-cmd').reset(); O_PH = ''; $('o-prev').hidden = true; $('o-photo-t').textContent = 'Ajouter une photo'; majAcompte();
       }).catch(function () { if (bt) { bt.disabled = false; bt.textContent = t0; } toast('Connexion impossible : je prépare ton message WhatsApp.'); repli(); });
   });
   $('et-copy').addEventListener('click', function () { copy(dernierMsg); });
@@ -2399,7 +2435,7 @@ section header > .kicker, .bloc header > .kicker { display: none; }
     var i = Math.round(g.scrollLeft / Math.max(1, g.clientWidth)), pts = g.nextElementSibling; if (pts) Array.prototype.forEach.call(pts.children, function (d, k) { d.className = k === i ? 'on' : ''; });
   }, true);
   var DM_PH = '', O_PH = '';
-  (function () { var f = document.getElementById('o-photo'); if (!f) return; f.addEventListener('change', function () { O_PH = ''; $('o-prev').hidden = true; if (!f.files[0]) return; reduireDm(f.files[0]).then(function (u) { O_PH = u; $('o-prev').src = u; $('o-prev').hidden = false; }).catch(function () { toast('Cette photo ne peut pas être lue. Essaie une autre.'); }); }); })();
+  (function () { var f = document.getElementById('o-photo'); if (!f) return; f.addEventListener('change', function () { O_PH = ''; $('o-prev').hidden = true; $('o-photo-t').textContent = 'Ajouter une photo'; if (!f.files[0]) return; reduireDm(f.files[0]).then(function (u) { O_PH = u; $('o-prev').src = u; $('o-prev').hidden = false; $('o-photo-t').textContent = 'Photo ajoutée (toucher pour changer)'; }).catch(function () { toast('Cette photo ne peut pas être lue. Essaie une autre.'); }); }); })();
   function reduireDm(file) {
     return new Promise(function (res, rej) {
       var url = URL.createObjectURL(file), im = new Image();
@@ -2677,12 +2713,22 @@ section header > .kicker, .bloc header > .kicker { display: none; }
   function mini(p, rang) {
     return '<button type="button" class="mc" data-open="' + p.id + '"><span class="im"><img src="' + img(p) + '" alt="" loading="lazy" width="156" height="98"' + rotAttr(p) + '>' + (rang ? '<span class="rang">' + rang + '</span>' : '') + '</span><b>' + p.t + '</b></button>';
   }
+  /* Commander : produits réellement en stock, avec leur vrai prix */
+  function rendreStockCmd() {
+    var el = $('cm-stock'); if (!el) return;
+    var L = melangeAlea(PRODUITS.filter(function (p) { return p.st === 'stock' && !p.gone && prixMin(p) !== null; })).slice(0, 4);
+    if (!L.length) { el.hidden = true; return; }
+    $('cm-stock-g').innerHTML = L.map(function (p) {
+      return '<div class="cm-st"><button type="button" class="mc" style="width:100%" data-open="' + p.id + '" aria-label="Voir ' + ea(p.t) + '"><img src="' + img(p) + '" alt="" loading="lazy"></button><b>' + h(p.t) + '</b><span class="px">' + usd(prixMin(p)) + '</span><span class="dispo stock">En stock</span><button class="btn mini" type="button" data-payprod="' + p.id + '">Payer</button></div>';
+    }).join('');
+    el.hidden = false;
+  }
   function rendreOcc() {
     $('occ-chips').innerHTML = OCC.map(function (o, i) { return '<button type="button" class="chip" data-occ="' + i + '" aria-pressed="' + (i === occActuel) + '">' + o[0] + '</button>'; }).join('');
     var set = OCC[occActuel][1];
     $('occ-rail').innerHTML = melangeAlea(PRODUITS.filter(function (p) { return set.indexOf(p.c) >= 0 && !p.gone; })).slice(0, 10).map(function (p) { return mini(p); }).join(''); $('occ-rail').scrollLeft = 0; autoRail($('occ-rail'));
   }
-  rendreOcc();
+  rendreOcc(); rendreStockCmd();
   /* Toutes les 40 s, de nouveaux produits apparaissent (sauf si le client touche la liste) */
   (function () {
     var tact = 0, r = $('occ-rail');
