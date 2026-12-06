@@ -211,6 +211,9 @@ function nettoyer(s) {
   o.vpOff = !!s.vpOff;
   o.fc = Math.max(0, Math.min(100000, Math.round(nombre(s.fc)))) || 0;
   o.fcd = D10.test(String(s.fcd || '')) ? String(s.fcd) : '';
+  { const E = s.etapes && typeof s.etapes === 'object' ? s.etapes : null, out = {};
+    if (E) [['achat', 7], ['stock', 3]].forEach(([k, n]) => { const a = Array.isArray(E[k]) ? E[k] : []; if (a.length !== n) return; const r = a.map((x) => [txt(Array.isArray(x) ? x[0] : '', 40), txt(Array.isArray(x) ? x[1] : '', 60)]); if (r.every((x) => x[0])) out[k] = r; });
+    if (out.achat || out.stock) o.etapes = out; }
   o.gsc = /^[A-Za-z0-9_-]{10,100}$/.test(String(s.gsc || '').trim()) ? String(s.gsc).trim() : '';
   o.lien = /^https:\/\//i.test(s.lien || '') ? txt(s.lien, 300) : '';
   o.mail = /^[^\s@<>"']{1,64}@[^\s@<>"']{1,120}\.[^\s@<>"']{2,20}$/.test(String(s.mail || '').trim()) ? String(s.mail).trim() : '';
@@ -844,10 +847,10 @@ async function traiter(request, env) {
         ref: String(c.ref || '').toUpperCase().replace(/[^A-Z0-9-]/g, ''), nom: txt(c.nom, 40), tel: txt(c.tel, 30), prod: txt(c.prod, 100),
         cran: Math.max(0, Math.min(7, Math.round(nombre(c.cran)))), mode: c.mode === 'bateau' ? 'bateau' : 'avion', orig: ['Chine', 'Dubaï', 'Istanbul', 'Stock'].includes(c.orig) ? c.orig : 'Chine', typ: c.typ === 'expedition' ? 'expedition' : c.typ === 'stock' ? 'stock' : 'achat', ou: txt(c.ou, 80), code: txt(c.code, 30).toUpperCase().replace(/[^A-Z0-9_-]/g, ''), total: Math.max(0, Math.min(1e6, nombre(c.total))), att: Math.max(0, Math.min(1e6, nombre(c.att))), paye: Math.max(0, Math.min(1e6, nombre(c.paye))), arr: dt(c.arr), lieu: txt(c.lieu, 60), liv: { nom: txt(c.liv && c.liv.nom, 40), tel: txt(c.liv && c.liv.tel, 30), heure: txt(c.liv && c.liv.heure, 40) }, maj: dt(c.maj) || new Date().toISOString().slice(0, 10), pr: (Array.isArray(c.pr) ? c.pr : []).slice(0, 8).map((x) => (typeof x === 'string' && /^\/api\/img\/[A-Za-z0-9_-]{1,40}(\?v=\d+)?$/.test(x) ? x : '')), dts: (Array.isArray(c.dts) ? c.dts : []).slice(0, 8).map((x) => dt(x)),
       })).filter((c) => /^[A-Z0-9-]{4,30}$/.test(c.ref) && !vues.has(c.ref) && vues.add(c.ref));
-      const avant = await lireListe(env, 'cmds'), auto = [];
+      const avant = await lireListe(env, 'cmds'), auto = [], etat0 = await lireEtat(env);
       propre.forEach((c) => {
         const o = avant.find((x) => x.ref === c.ref), tl = finTel(c.tel); if (!o || tl.length < 8) return;
-        const noms = NOMS_ET[c.typ] || NOMS_ET.achat;
+        const base = NOMS_ET[c.typ] || NOMS_ET.achat, cust = etat0.etapes && (c.typ === 'stock' ? etat0.etapes.stock : etat0.etapes.achat), noms = cust ? base.map((n, i) => (cust[i] && cust[i][0] && !(c.typ === 'expedition' && i === 3)) ? cust[i][0] : n) : base;
         if (c.cran > o.cran) auto.push({ id: Date.now().toString(36) + Math.random().toString(36).slice(2, 5), tel: tl, ref: c.ref, txt: c.cran >= noms.length ? 'Ta commande ' + c.ref + ' est terminée. Merci !' : 'Ta commande ' + c.ref + ' avance : ' + noms[c.cran] + '.' + (c.lieu ? ' Position : ' + c.lieu + '.' : ''), t: Date.now(), auto: true });
         (c.pr || []).forEach((u, i) => { if (u && !(o.pr || [])[i]) auto.push({ id: Date.now().toString(36) + Math.random().toString(36).slice(2, 5) + i, tel: tl, ref: c.ref, txt: 'Nouvelle photo ou preuve ajoutée à ta commande ' + c.ref + ' : ' + (noms[i] || 'étape') + '.', ph: u, t: Date.now(), auto: true }); });
       });

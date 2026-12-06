@@ -458,6 +458,12 @@ details.cm-maj>summary{cursor:pointer;font-weight:800;padding:6px 0;color:var(--
         <p class="note">Beaucoup de clients pensent en francs. Écris combien de FC vaut 1 $ aujourd'hui : le site affichera aussi le total en FC sur la fiche du produit. Laisse vide pour ne rien afficher. Pense à le mettre à jour quand le taux change.</p>
         <label for="r-fc">1 $ = ? FC</label><input id="r-fc" inputmode="numeric" maxlength="6" placeholder="Ex. 2800">
       </div>
+      <div class="carte" id="r-etapes-c">
+        <h3>Étapes du suivi</h3>
+        <p class="note">Les noms que tes clients voient dans leur Suivi, et ce que tu leur promets comme preuve à chaque étape. Change-les quand tu veux : ça s'applique au site après « Enregistrer et publier ».</p>
+        <div id="r-etapes" class="grille" style="gap:8px"></div>
+        <button class="btn ghost" id="r-etapes-reset" type="button">Remettre les étapes d'origine</button>
+      </div>
       <div class="carte">
         <h3>Google (visibilité)</h3>
         <p class="note">Dans Google Search Console, choisis « Préfixe de l'URL » avec https://goddidexpress.com/ puis la méthode « Balise HTML ». Google te donne un code (la partie après content=). Colle seulement ce code ici, enregistre, puis clique « Valider » chez Google. Ensuite envoie le plan du site : https://goddidexpress.com/sitemap.xml</p>
@@ -579,7 +585,7 @@ details.cm-maj>summary{cursor:pointer;font-weight:800;padding:6px 0;color:var(--
       if (rs[9] && rs[9].ok) DEM = rs[9].j.demandes || [];
       if (rs[10] && rs[10].ok) VUES = rs[10].j.vues || {};
       $('ecran').classList.add('cache'); $('app').classList.remove('cache');
-      remplirSelects(); rendreProduits(); rendreGroupes(); rendreVoyages(); rendreAvisAdmin(); rendreReglagesPrix(); rendrePrix(); rendreCartes(); rendreTend(); rendreCmds(); rendreInscrits(); rendreReglages(); rendreIph(); rendrePaniers(); rendreAvv(); rendrePay(); rendreCli(); rendreDem(); marquer(false);
+      appliquerEtapes(); remplirSelects(); rendreProduits(); rendreGroupes(); rendreVoyages(); rendreAvisAdmin(); rendreReglagesPrix(); rendrePrix(); rendreCartes(); rendreTend(); rendreCmds(); rendreInscrits(); rendreReglages(); rendreIph(); rendrePaniers(); rendreAvv(); rendrePay(); rendreCli(); rendreDem(); marquer(false);
       fetch('/api/maj', { cache: 'no-store' }).then(function (r) { return r.json(); }).then(function (j) { MAJ_T = j.t; }).catch(function () {}); titreAdmin();
     });
   }
@@ -1632,6 +1638,13 @@ details.cm-maj>summary{cursor:pointer;font-weight:800;padding:6px 0;color:var(--
   var CMDS = [], cmDirty = false, CMF = null, QCM = {}, PAIE = [];
   var ETAPES = ['Demande reçue', 'Devis envoyé', 'Acompte reçu', 'Acheté chez le fournisseur', 'En transit', 'Arrivé à Kinshasa', 'Livré'];
   var ETAPES_STOCK = ['Commande confirmée', 'Produit préparé', 'Remis au client'];
+  var ETAPES_DEF = ETAPES.slice(), ETAPES_STOCK_DEF = ETAPES_STOCK.slice();
+  var PREUVES_DEF = ['Confirmation de ta demande', 'Prix fournisseur, transport, douane, marge', 'Capture du paiement', 'Photo du produit', 'Photo du colis expédié', 'Photo à l\'arrivée', 'Vidéo de remise'], PREUVES_STOCK_DEF = ['Confirmation de ta demande', 'Photo du produit', 'Photo ou vidéo de remise'];
+  function appliquerEtapes() {
+    var E = STATE.etapes || {};
+    ETAPES_DEF.forEach(function (n, k) { ETAPES[k] = (E.achat && E.achat[k] && E.achat[k][0]) || n; });
+    ETAPES_STOCK_DEF.forEach(function (n, k) { ETAPES_STOCK[k] = (E.stock && E.stock[k] && E.stock[k][0]) || n; });
+  }
   function etp(c) { return c.typ === 'stock' ? ETAPES_STOCK : ETAPES; }
   function source(c) { return c.typ === 'stock' ? 'EN STOCK' : 'IMPORT · ' + String(c.orig || 'Chine').toUpperCase(); }
   var JOURS = ['dimanche', 'lundi', 'mardi', 'mercredi', 'jeudi', 'vendredi', 'samedi'];
@@ -1879,7 +1892,30 @@ details.cm-maj>summary{cursor:pointer;font-weight:800;padding:6px 0;color:var(--
   });
 
   /* ---------- Réglages ---------- */
+  function rendreEtapesCfg() {
+    var E = STATE.etapes || {};
+    function lignes(cle, noms, preuves, titre) {
+      return '<div class="kicker" style="margin-top:6px">' + titre + '</div>' + noms.map(function (n, k) {
+        var v = E[cle] && E[cle][k] || [];
+        return '<div class="carte" style="padding:10px;display:grid;gap:6px"><div class="note">Étape ' + (k + 1) + '</div><input data-ei="' + cle + '" data-i="' + k + '" data-p="0" maxlength="40" value="' + esc(v[0] || n) + '" aria-label="Nom de l\'étape ' + (k + 1) + '"><input data-ei="' + cle + '" data-i="' + k + '" data-p="1" maxlength="60" value="' + esc(v[1] || preuves[k]) + '" aria-label="Preuve de l\'étape ' + (k + 1) + '" placeholder="Preuve donnée au client"></div>';
+      }).join('');
+    }
+    $('r-etapes').innerHTML = lignes('achat', ETAPES_DEF, PREUVES_DEF, 'Commande importée (Chine, Dubaï, Istanbul)') + lignes('stock', ETAPES_STOCK_DEF, PREUVES_STOCK_DEF, 'Produit en stock à Kinshasa');
+  }
+  function etapesEdit() {
+    var E = STATE.etapes = STATE.etapes || {};
+    if (!E.achat) E.achat = ETAPES_DEF.map(function (n, k) { return [n, PREUVES_DEF[k]]; });
+    if (!E.stock) E.stock = ETAPES_STOCK_DEF.map(function (n, k) { return [n, PREUVES_STOCK_DEF[k]]; });
+    return E;
+  }
+  $('r-etapes').addEventListener('input', function (e) {
+    var t = e.target, kk = t.getAttribute('data-ei'); if (!kk) return;
+    var E = etapesEdit(), k = Number(t.getAttribute('data-i')), p = Number(t.getAttribute('data-p'));
+    E[kk][k][p] = t.value.slice(0, p ? 60 : 40); marquer(true); appliquerEtapes(); rendreCmds();
+  });
+  $('r-etapes-reset').addEventListener('click', function () { delete STATE.etapes; appliquerEtapes(); rendreEtapesCfg(); rendreCmds(); marquer(true); });
   function rendreReglages() {
+    rendreEtapesCfg();
     $('r-wanum').value = STATE.wanum; $('r-avant').value = (STATE.avant || []).join('\n'); [0, 1, 2, 3].forEach(function (i) { $('r-avl' + i).value = ((STATE.avlv || [])[i] || []).join('\n'); }); $('r-fc').value = STATE.fc || ''; $('r-gsc').value = STATE.gsc || ''; $('r-vp').value = STATE.vp || ''; $('r-vpoff').checked = !!STATE.vpOff; pkMaj(); pinMaj(); rendreContacts(); ['avion', 'bateau', 'zones', 'introuvable'].forEach(function (k) { $('r-i-' + k).value = STATE.info[k] || ''; });
     $('r-wag').value = STATE.wag; $('r-wac').value = STATE.wac;
     ['tiktok', 'instagram', 'facebook'].forEach(function (k) { $('r-' + k).value = STATE.soc[k] || ''; });

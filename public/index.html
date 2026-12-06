@@ -18,6 +18,15 @@
 .cm-st .px{font-size:17px;font-weight:800;color:var(--orange)}
 .cm-st .btn{min-height:40px;font-size:13px;width:100%}
 .cm-st .dispo{justify-self:start}
+
+/* Commander : sobre, sans lueur */
+body[data-v="commander"] .fond{background:none}
+body[data-v="commander"] .fab,body[data-v="commander"] .btn,body[data-v="commander"] .carte,body[data-v="commander"] #form-cmd,body[data-v="commander"] .cm-st,body[data-v="commander"] .pq-g>div{box-shadow:none;text-shadow:none}
+#cm-banner{background:var(--carbone);border:1px solid var(--ligne);border-left:3px solid var(--orange)}
+#cm-banner .ck{display:none}
+.cm-step i{background:none;color:var(--orange);width:auto;height:auto;font-size:17px;border-radius:0;display:inline}
+.cm-step i::after{content:'.'}
+.cm-photo{border:1px solid var(--ligne)}
 </style><style id="voy-css">
 .vid{position:relative;border:1px solid var(--ligne);border-radius:4px;overflow:hidden;background:#000;aspect-ratio:9/16;max-height:72vh;margin:0 auto;width:min(100%,380px)}
 .vid video{width:100%;height:100%;object-fit:cover;display:block}
@@ -1927,6 +1936,12 @@ section header > .kicker, .bloc header > .kicker { display: none; }
   var BASE = PRODUITS.map(function (p) { return Object.assign({}, p); });
   var STATE = {};
   try { STATE = JSON.parse(document.getElementById('gde-state').textContent) || {}; } catch (e) { STATE = {}; }
+  /* Noms des étapes du Suivi : ceux que l'admin a choisis, sinon les noms d'origine */
+  (function () {
+    var E = STATE.etapes; if (!E) return;
+    function ap(T, S, saute3) { if (!S) return; for (var k = 0; k < T.length && k < S.length; k++) { if (!S[k] || (saute3 && k === 3)) continue; if (S[k][0]) T[k][0] = S[k][0]; if (S[k][1]) T[k][1] = S[k][1]; } }
+    ap(ETAPES, E.achat, false); ap(ETAPES_EXP, E.achat, true); ap(ETAPES_STOCK, E.stock, false);
+  })();
   function defState(s) {
     s = s || {};
     s.rev = s.rev || 0; s.prod = s.prod || {}; s.extra = s.extra || []; s.slog = s.slog || {};
