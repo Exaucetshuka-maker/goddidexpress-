@@ -116,6 +116,12 @@ async function analyserPhoto(env, buf) {
   return { ok: true, nom, court, mots };
 }
 
+function codeParrainSrv(nom) {
+  const base = String(nom || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^A-Za-z]/g, '').toUpperCase().slice(0, 6);
+  if (!base) return '';
+  let h = 0; for (let i = 0; i < base.length; i++) h = (h * 31 + base.charCodeAt(i)) % 46656;
+  return base + '-' + h.toString(36).toUpperCase().padStart(3, '0').slice(-3);
+}
 async function toucher(env) { try { await env.GDE.put('maj', String(Date.now())); } catch (e) { /* sans effet sur la commande */ } }
 function limite(request, nom, max) {
   const ip = request.headers.get('cf-connecting-ip') || 'x', k = nom + ':' + ip, mn = Math.floor(Date.now() / 60000), e = TAUX.get(k);
@@ -617,6 +623,14 @@ async function traiter(request, env) {
     const ajouterMsgs = async (env2, arr) => { if (!arr.length) return; let M = await lireListe(env2, 'msgs'); M = M.concat(arr).slice(-800); await env2.GDE.put('msgs', JSON.stringify(M)); await toucher(env2); };
     const espaceDe = (L, tel, CA, MS) => ({ msgs: (MS || []).filter((m) => m.tel === tel).slice(-15).reverse().map((m) => ({ txt: m.txt, t: m.t, ref: m.ref || '', ph: m.ph || '' })), carte: (() => { const k = (CA || []).find((x) => finTel(x.tel) === tel); return k ? { code: k.code, achats: k.achats || 0 } : null; })(), nom: (L.find((x) => finTel(x.tel) === tel) || {}).nom || '', cmds: L.filter((x) => finTel(x.tel) === tel).map((x) => ({ ref: x.ref, prod: x.prod, cran: x.cran, typ: x.typ || 'achat', orig: x.orig || 'Chine', maj: x.maj, pay: !(Number(x.total) > 0) ? 'na' : Number(x.paye) >= Number(x.total) ? 'ok' : Number(x.paye) > 0 ? 'part' : 'non' })) });
     /* Espace client : une référence + le téléphone de la commande donnent toutes les commandes du même client */
+    /* Statut d'un client par téléphone : code de parrainage validé, membre du Club VIP */
+    if (p === '/api/mon-statut' && request.method === 'POST') {
+      if (limite(request, 'monst', 12)) return json({ erreur: 'Trop d\'essais' }, 429);
+      let b; try { b = await lireObjet(request); } catch (e) { return json({ erreur: 'Requête invalide' }, 400); }
+      const tl = finTel(b.tel); if (tl.length < 8) return json({ parrain: '', vip: false });
+      const pr = (await lireListe(env, 'parrains')).find((x) => finTel(x.tel) === tl);
+      return json({ parrain: pr ? pr.code : '', vip: (await lireListe(env, 'vips')).some((x) => finTel(x.tel) === tl) });
+    }
     /* Le client valide la photo de son produit, ou demande un changement (référence + téléphone) */
     if (p === '/api/cmd-qc' && request.method === 'POST') {
       if (limite(request, 'cmdqc', 8)) return json({ erreur: 'Trop d\'essais, réessaie dans une minute.' }, 429);
@@ -663,9 +677,12 @@ async function traiter(request, env) {
       if (limite(request, 'mescmd', 8)) return json({ erreur: 'Trop d\'essais, réessaie dans une minute.' }, 429);
       let b; try { b = await lireObjet(request); } catch (e) { return json({ erreur: 'Requête invalide' }, 400); }
       const ref = String(b.ref || '').toUpperCase().replace(/[^A-Z0-9-]/g, ''), tel = finTel(b.tel);
-      const L = await cmdsEtDemandes(env);
-      if (tel.length < 8 || !L.some((x) => finTel(x.tel) === tel) || (ref && !L.some((x) => x.ref === ref && finTel(x.tel) === tel))) return json({ erreur: 'Aucune commande avec ce numéro.' }, 404);
-      return json(espaceDe(L, tel, await lireListe(env, 'cartes'), await lireListe(env, 'msgs')));
+      const L = await cmdsEtDemandes(env), MS = await lireListe(env, 'msgs');
+      const aCmd = L.some((x) => finTel(x.tel) === tel), aMsg = MS.some((m) => m.tel === tel);
+      if (tel.length < 8 || (!aCmd && !aMsg) || (ref && !L.some((x) => x.ref === ref && finTel(x.tel) === tel))) return json({ erreur: 'Aucune commande avec ce numéro.' }, 404);
+      const rep = espaceDe(L, tel, await lireListe(env, 'cartes'), MS);
+      if (!rep.nom) { const mb = (await lireListe(env, 'parrains')).find((x) => finTel(x.tel) === tel); rep.nom = mb ? mb.nom : ''; }
+      return json(rep);
     }
 
     if (p === '/api/client/defi' && request.method === 'POST') {
@@ -833,6 +850,30 @@ async function traiter(request, env) {
       await env.GDE.put('parts', JSON.stringify(propre)); return json({ parts: propre });
     }
     if (p === '/api/cmds' && request.method === 'GET') return json({ cmds: await lireListe(env, 'cmds'), qc: await lireQc(env) });
+    /* Validation d'une demande de code de parrainage ou d'adhésion au Club VIP : le code et le message partent tout de suite */
+    if (p === '/api/valider' && request.method === 'POST') {
+      let b; try { b = await lireObjet(request); } catch (e) { return json({ erreur: 'Requête invalide' }, 400); }
+      const D = await lireListe(env, 'demandes'), d = D.find((x) => x.id === String(b.id || '')), type = b.type === 'vip' ? 'vip' : 'parrain', tl = d ? finTel(d.tel) : '';
+      if (!d || tl.length < 8 || !d.nom) return json({ erreur: 'Demande introuvable ou sans téléphone.' }, 404);
+      const P = await lireListe(env, 'parrains'); let pr = P.find((x) => finTel(x.tel) === tl);
+      if (!pr) {
+        const base = codeParrainSrv(d.nom) || 'GDE', pris = new Set(P.map((x) => x.code)); let code = base, k = 0;
+        while (pris.has(code)) { k++; code = base + String.fromCharCode(65 + ((k - 1) % 26)) + (k > 26 ? String(Math.floor((k - 1) / 26)) : ''); }
+        pr = { code, nom: txt(d.nom, 60), tel: d.tel, t: Date.now() }; P.push(pr);
+        await env.GDE.put('parrains', JSON.stringify(P.slice(-2000)));
+      }
+      let msg;
+      if (type === 'vip') {
+        const V = await lireListe(env, 'vips');
+        if (!V.some((x) => finTel(x.tel) === tl)) { V.push({ nom: txt(d.nom, 60), tel: d.tel, act: txt(d.act, 40), code: pr.code, t: Date.now() }); await env.GDE.put('vips', JSON.stringify(V.slice(-2000))); }
+        msg = 'Bienvenue au Club grossiste VIP, ' + txt(d.nom, 60) + '. Ton code membre : ' + pr.code + '. Ton niveau monte avec tes commandes livrées : Bronze dès la première. Avantages : prix de gros dès 5 pièces, priorité sur les nouveaux arrivages.';
+      } else {
+        msg = 'Ton code de parrainage : ' + pr.code + '. Partage-le à tes amis : pour chaque ami qui commande avec ton code, tu as 5 % de réduction sur ta prochaine commande. Tu le retrouves aussi dans la page Membre.';
+      }
+      await ajouterMsgs(env, [{ id: Date.now().toString(36) + Math.random().toString(36).slice(2, 5), tel: tl, ref: '', txt: msg, t: Date.now(), auto: true }]);
+      d.vu = true; await env.GDE.put('demandes', JSON.stringify(D)); await toucher(env);
+      return json({ ok: true, code: pr.code });
+    }
     if (p === '/api/msg' && request.method === 'POST') {
       let b; try { b = await lireObjet(request); } catch (e) { return json({ erreur: 'Requête invalide' }, 400); }
       const tl = finTel(b.tel), tx = txt(b.txt, 400), ph = /^\/api\/img\/[A-Za-z0-9_-]{1,40}(\?v=\d+)?$/.test(String(b.ph || '')) ? String(b.ph) : '';

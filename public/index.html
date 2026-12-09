@@ -1177,7 +1177,7 @@ section header > .kicker, .bloc header > .kicker { display: none; }
       <h2>Votre carte membre</h2>
       <p>Votre carte, vos avantages, votre code à partager. Chaque client peut devenir un messager de la marque, chaque province peut avoir son point relais.</p>
     </header>
-    <div class="passe" id="passe"><div class="l1"><b>GOD DID EXPRESS</b><span class="nom">Membre</span></div><div><div class="nom" id="p-nom-aff">Votre prénom</div><div class="code" id="p-code">Tapez votre prénom ci-dessous</div></div></div>
+    <div class="passe" id="passe"><div class="l1"><b>GOD DID EXPRESS</b><span class="nom">Membre</span></div><div><div class="nom" id="p-nom-aff">Votre prénom</div><div class="code" id="p-code">Demande ton code ci-dessous</div></div></div>
     <div class="carte" id="mc-c" hidden>
       <div class="kicker">Ma carte en image</div>
       <p class="note">Tape ton prénom plus bas (code de parrainage), puis crée ta carte avec ton code promo, tes avantages et le prochain voyage. Tu peux l'envoyer sur WhatsApp.</p>
@@ -1196,8 +1196,13 @@ section header > .kicker, .bloc header > .kicker { display: none; }
       <a class="btn" id="fid-wa" href="#" target="_blank" rel="noopener">Demander ma carte</a>
     </div>
     <div class="carte">
-      <h3>Votre code de parrainage</h3>
-      <div class="champ"><label for="p-nom">Votre prénom</label><input id="p-nom" placeholder="Ex. Marie" autocomplete="given-name"></div>
+      <h3>Ton code de parrainage</h3>
+      <div id="p-demande">
+        <p class="note">C'est gratuit. Demande ton code : on le valide, et il arrive ici et dans ton Suivi.</p>
+        <div class="duo"><div class="champ"><label for="p-nom">Ton prénom</label><input id="p-nom" placeholder="Ex. Marie" autocomplete="given-name" maxlength="60"></div><div class="champ"><label for="p-tel">Ton téléphone</label><input id="p-tel" inputmode="tel" placeholder="+243…" autocomplete="tel" maxlength="30"></div></div>
+        <button class="btn" id="p-ask" type="button">Demander mon code</button>
+        <p class="note" id="p-msg" aria-live="polite"></p>
+      </div>
       <p class="note">Pour chaque ami qui commande avec votre code : 5 % de réduction sur votre prochaine commande.</p>
       <div class="rangee">
         <a class="btn" id="p-wa" href="#" target="_blank" rel="noopener" aria-disabled="true">Partager sur WhatsApp</a>
@@ -1210,7 +1215,8 @@ section header > .kicker, .bloc header > .kicker { display: none; }
       <div class="vniv" id="vip-niv"></div>
       <div class="champ"><label for="vip-code">Ton code membre</label><input id="vip-code" autocomplete="off" style="text-transform:uppercase" placeholder="Ex. MARIE-4K2"></div>
       <div id="vip-res" aria-live="polite"></div>
-      <a class="btn" id="vip-wa" href="#" target="_blank" rel="noopener">Rejoindre le Club VIP</a>
+      <p class="note" id="vip-etat" hidden></p>
+      <button class="btn" id="vip-ask" type="button">Rejoindre le Club VIP</button>
     </div>
     <div class="carte">
       <h3>Devenir point relais</h3>
@@ -1938,18 +1944,40 @@ section header > .kicker, .bloc header > .kicker { display: none; }
     return base + '-' + h.toString(36).toUpperCase().padStart(3, '0').slice(-3);
   }
   var codeActuel = '';
-  $('p-nom').addEventListener('input', function () {
-    codeActuel = codeParrain(this.value);
-    $('p-code').textContent = codeActuel || 'Tapez votre prénom ci-dessous';
-    $('p-nom-aff').textContent = this.value.trim() || 'Votre prénom';
+  function appliquerCode(code, nom) {
+    codeActuel = code || '';
+    $('p-code').textContent = codeActuel || 'Demande ton code ci-dessous';
+    if (nom) $('p-nom-aff').textContent = nom;
     var wb = $('p-wa');
     if (codeActuel) {
       wb.setAttribute('aria-disabled', 'false');
-      wb.href = 'https://wa.me/?text=' + encodeURIComponent('Salut ! Je commande chez GOD DID EXPRESS (importation depuis la RDC et le monde). Utilise mon code ' + codeActuel + ' à ta première commande et dis que c\'est moi qui t\'envoie. WhatsApp : ' + TELTXT);
+      wb.href = 'https://wa.me/?text=' + encodeURIComponent('Salut ! Je commande chez GOD DID EXPRESS (importation depuis la RDC et le monde). Utilise mon code ' + codeActuel + ' à ta première commande et dis que c\'est moi qui t\'envoie. goddidexpress.com');
+      $('p-demande').hidden = true;
+      if (!$('vip-code').dataset.manuel) { $('vip-code').value = codeActuel; rendreVip(); }
     } else { wb.setAttribute('aria-disabled', 'true'); wb.removeAttribute('href'); }
+  }
+  $('p-nom').addEventListener('input', function () { $('p-nom-aff').textContent = this.value.trim() || 'Ton prénom'; });
+  $('p-ask').addEventListener('click', function () {
+    var nom = $('p-nom').value.trim(), tel = $('p-tel').value.trim(), m = $('p-msg'), bt = this;
+    if (!nom) { m.textContent = 'Écris ton prénom.'; return; }
+    if (tel.replace(/\D/g, '').length < 8) { m.textContent = 'Écris ton numéro de téléphone.'; return; }
+    bt.disabled = true; m.textContent = 'Envoi…';
+    fetch('/api/demande', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ nom: nom, tel: tel, txt: 'Demande de code de parrainage', act: 'Parrainage' }) })
+      .then(function (r) { return r.json().then(function (j) { return { ok: r.ok, j: j }; }); })
+      .then(function (x) {
+        if (!x.ok) { bt.disabled = false; m.textContent = x.j.erreur || 'Envoi impossible, réessaie.'; return; }
+        try { localStorage.setItem('gde-cv-n', nom); localStorage.setItem('gde-cv-t', tel); } catch (e) {}
+        m.textContent = 'Demande envoyée. Ton code arrive ici dès qu\'on l\'a validé, et dans ton Suivi.';
+      }).catch(function () { bt.disabled = false; m.textContent = 'Connexion impossible, réessaie.'; });
   });
-  $('p-wa').addEventListener('click', function (e) { if (this.getAttribute('aria-disabled') === 'true') { e.preventDefault(); toast('Tapez d\'abord votre prénom'); } });
-  $('p-copy').addEventListener('click', function () { if (codeActuel) copy(codeActuel); else toast('Tapez d\'abord votre prénom'); });
+  (function () {
+    var t = ''; try { t = localStorage.getItem('gde-cv-t') || ''; } catch (e) {}
+    if (t.replace(/\D/g, '').length < 8) return;
+    fetch('/api/mon-statut', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ tel: t }) })
+      .then(function (r) { return r.ok ? r.json() : null; }).then(function (j) { if (!j) return; if (j.parrain) { var n = ''; try { n = localStorage.getItem('gde-cv-n') || ''; } catch (e) {} appliquerCode(j.parrain, n); } MEMBRE_VIP = !!j.vip; majVipEtat(); }).catch(function () {});
+  })();
+  $('p-wa').addEventListener('click', function (e) { if (this.getAttribute('aria-disabled') === 'true') { e.preventDefault(); toast('Demande d\'abord ton code de parrainage'); } });
+  $('p-copy').addEventListener('click', function () { if (codeActuel) copy(codeActuel); else toast('Demande d\'abord ton code de parrainage'); });
 
   var provBox = $('provinces');
   provBox.innerHTML = PROVINCES.map(function (p, i) {
@@ -3378,7 +3406,30 @@ section header > .kicker, .bloc header > .kicker { display: none; }
   $('vip-code').addEventListener('input', rendreVip);
   $('p-nom').addEventListener('input', function () { if (codeActuel && !$('vip-code').dataset.manuel) { $('vip-code').value = codeActuel; rendreVip(); } });
   $('vip-code').addEventListener('input', function () { $('vip-code').dataset.manuel = '1'; });
-  $('vip-wa').href = wa('Bonjour GOD DID EXPRESS, je suis grossiste et je veux rejoindre le Club VIP.');
+  var MEMBRE_VIP = false;
+  function majVipEtat() { $('vip-etat').hidden = !MEMBRE_VIP; $('vip-etat').textContent = MEMBRE_VIP ? 'Tu es membre du Club grossiste VIP. Ton niveau monte avec tes commandes livrées.' : ''; $('vip-ask').hidden = MEMBRE_VIP; }
+  $('vip-ask').addEventListener('click', function () {
+    ouvrir('<div class="sheet-tete"><div><div class="kicker">Club grossiste VIP</div><h3 id="sheet-titre" style="font-size:20px;margin-top:4px">Rejoindre le Club</h3></div><button class="btn ghost mini" type="button" data-close>Fermer</button></div>' +
+      '<div class="valide" id="vp-f"><p class="note">C\'est gratuit. On valide ta demande, et ton code membre arrive dans ton Suivi.</p>' +
+      '<label for="vp-nom">Ton prénom</label><input id="vp-nom" maxlength="60" value="' + ea(cvLire('n')) + '">' +
+      '<label for="vp-tel">Ton téléphone</label><input id="vp-tel" inputmode="tel" maxlength="30" value="' + ea(cvLire('t')) + '">' +
+      '<label for="vp-act">Ton activité</label><select id="vp-act"><option>Boutique</option><option>Revendeur</option><option>Entreprise</option><option>Autre</option></select>' +
+      '<label for="vp-q">Ce que tu achètes d\'habitude (facultatif)</label><input id="vp-q" maxlength="120" placeholder="Ex. 50 téléphones par mois">' +
+      '<button class="btn" type="button" id="vp-go">Envoyer ma demande</button><p class="note" id="vp-m" aria-live="polite"></p></div>');
+    $('vp-go').addEventListener('click', function () {
+      var nom = $('vp-nom').value.trim(), tel = $('vp-tel').value.trim(), m = $('vp-m'), bt = this;
+      if (!nom) { m.textContent = 'Écris ton prénom.'; return; }
+      if (tel.replace(/\D/g, '').length < 8) { m.textContent = 'Écris ton numéro de téléphone.'; return; }
+      bt.disabled = true; m.textContent = 'Envoi…';
+      fetch('/api/demande', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ nom: nom, tel: tel, txt: ('Demande d\'adhésion au Club grossiste VIP. Activité : ' + $('vp-act').value + ($('vp-q').value.trim() ? '. Achats habituels : ' + $('vp-q').value.trim() : '')).slice(0, 590), act: 'Club VIP' }) })
+        .then(function (r) { return r.json().then(function (j) { return { ok: r.ok, j: j }; }); })
+        .then(function (x) {
+          if (!x.ok) { bt.disabled = false; m.textContent = x.j.erreur || 'Envoi impossible, réessaie.'; return; }
+          try { localStorage.setItem('gde-cv-n', nom); localStorage.setItem('gde-cv-t', tel); } catch (e) {}
+          $('vp-f').innerHTML = '<div class="carte" style="padding:14px;text-align:center"><b>Demande envoyée</b><div class="note" style="margin-top:6px">On la valide, et ton code membre arrive dans ton Suivi.</div></div>';
+        }).catch(function () { bt.disabled = false; m.textContent = 'Connexion impossible, réessaie.'; });
+    });
+  });
 
   /* Code promo dans la demande sur mesure */
   $('o-promo').addEventListener('input', majAcompte);
@@ -3645,7 +3696,7 @@ section header > .kicker, .bloc header > .kicker { display: none; }
   function majFid() { $('e-fidp').hidden = !(pkDispo() && pkLocal()); }
   function afficherEspace(j) {
     $('espace').hidden = false; $('e-act').hidden = !(ESPTEL && pkDispo() && !pkLocal());
-    $('e-msg').textContent = 'Bonjour ' + j.nom + ', voici tes commandes. Touche-en une pour voir son suivi.';
+    $('e-msg').textContent = 'Bonjour ' + j.nom + (j.cmds && j.cmds.length ? ', voici tes commandes. Touche-en une pour voir son suivi.' : ', voici tes messages.');
     $('e-liste').innerHTML = j.cmds.map(function (c) {
       var S = c.typ === 'stock' ? ETAPES_STOCK : c.typ === 'expedition' ? ETAPES_EXP : ETAPES, fini = c.cran >= S.length;
       var src = c.typ === 'stock' ? 'En stock' : 'Importé de ' + c.orig;

@@ -124,6 +124,8 @@ details.cm-maj>summary{cursor:pointer;font-weight:800;padding:6px 0;color:var(--
     <section id="t-auj" class="grille" style="gap:12px">
       <div class="grille g3" id="auj-tuiles"></div>
       <div class="carte"><h3>Paiements à vérifier</h3><p class="note">Vérifie le SMS sur ton téléphone, puis touche Confirmer.</p><div id="auj-paie" class="grille"></div></div>
+      <div class="carte"><h3>Demandes de code de parrainage</h3><p class="note">Un client veut son code. Touche Valider : le code est créé et envoyé tout de suite, sans enregistrer.</p><div id="auj-par" class="grille"></div></div>
+      <div class="carte"><h3>Demandes pour le Club grossiste VIP</h3><p class="note">Un grossiste veut rejoindre. Touche Valider : il devient membre et reçoit son code membre tout de suite.</p><div id="auj-vip" class="grille"></div></div>
       <div class="carte"><h3>Demandes de carte de membre</h3><p class="note">Un client veut sa carte. Touche Valider : la carte est créée avec son numéro, et il la reçoit dans son suivi.</p><div id="auj-car" class="grille"></div></div>
       <div class="carte"><h3>Nouvelles commandes à accepter</h3><div id="auj-new" class="grille"></div></div>
       <div class="carte"><h3>Toutes les commandes : qui, quoi, payé ou pas</h3><div id="auj-cmds" class="grille" style="gap:8px"></div></div>
@@ -1762,7 +1764,7 @@ details.cm-maj>summary{cursor:pointer;font-weight:800;padding:6px 0;color:var(--
     if (!$('auj-tuiles')) return;
     var att = PAIE.filter(function (x) { return x.st === 'attente'; });
     var nouv = DEM.filter(function (d) { return d.ref && !CMDS.some(function (c) { return c.ref === d.ref; }); });
-    var qs = DEM.filter(function (d) { return !d.ref && !d.vu; });
+    var qs = DEM.filter(function (d) { return !d.ref && !d.vu && d.act !== 'Parrainage' && d.act !== 'Club VIP'; });
     var impayes = CMDS.filter(function (c) { return !(Number(c.paye) > 0 && Number(c.paye) >= Number(c.total)); });
     function tuile(n, t, c) { return '<div class="carte" style="text-align:center;padding:12px"><div style="font-size:30px;font-weight:800;color:' + (n ? c : 'var(--brume)') + '">' + n + '</div><div class="note">' + t + '</div></div>'; }
     $('auj-tuiles').innerHTML = tuile(att.length, 'paiements à vérifier', 'var(--orange)') + tuile(nouv.length, 'nouvelles commandes', 'var(--orange)') + tuile(qs.length, 'questions', 'var(--orange)');
@@ -1772,6 +1774,9 @@ details.cm-maj>summary{cursor:pointer;font-weight:800;padding:6px 0;color:var(--
         '<div class="rang"><button class="btn mini" type="button" data-aj="ok" data-id="' + esc(x.id) + '">Confirmer</button><button class="btn ghost mini" type="button" data-aj="non" data-id="' + esc(x.id) + '">Refuser</button></div></div>';
     }).join('') || '<p class="note">Rien à vérifier.</p>';
     var carr = DEM.filter(function (d) { return !d.ref && !d.vu && /carte/i.test(d.txt || '') && /(fid[ée]lit|membre)/i.test(d.txt || ''); });
+    function carteDem(d, type, lib) { return '<div class="carte"><div class="rang" style="justify-content:space-between"><strong>' + esc(d.nom) + '</strong><span class="note">' + esc(d.tel || '') + '</span></div>' + (type === 'vip' ? '<p class="note" style="margin:4px 0">' + esc(String(d.txt || '').replace(/^Demande d'adhésion au Club grossiste VIP\.\s*/, '')) + '</p>' : '') + '<button class="btn mini" type="button" data-av="' + type + '" data-id="' + esc(d.id) + '">' + lib + '</button><p class="note" data-av-m aria-live="polite"></p></div>'; }
+    $('auj-par').innerHTML = DEM.filter(function (d) { return !d.vu && d.act === 'Parrainage'; }).map(function (d) { return carteDem(d, 'parrain', 'Valider : envoyer le code'); }).join('') || '<p class="note">Aucune demande de code.</p>';
+    $('auj-vip').innerHTML = DEM.filter(function (d) { return !d.vu && d.act === 'Club VIP'; }).map(function (d) { return carteDem(d, 'vip', 'Valider : accepter au Club'); }).join('') || '<p class="note">Aucune demande pour le Club.</p>';
     $('auj-car').innerHTML = carr.map(function (d) {
       return '<div class="carte"><div class="rang" style="justify-content:space-between"><strong>' + esc(d.nom) + '</strong><span class="note">' + esc(d.tel || '') + '</span></div><button class="btn mini" type="button" data-ac="' + esc(d.id) + '">Valider : créer la carte</button></div>';
     }).join('') || '<p class="note">Aucune demande de carte.</p>';
@@ -1786,6 +1791,15 @@ details.cm-maj>summary{cursor:pointer;font-weight:800;padding:6px 0;color:var(--
   }
   document.addEventListener('click', function (e) {
     var b = e.target.closest('[data-aj]'); if (b) { var t = document.querySelector('#pa-liste [data-pa="' + b.getAttribute('data-aj') + '"][data-id="' + b.getAttribute('data-id') + '"]'); if (t) { b.disabled = true; t.click(); } return; }
+    var av = e.target.closest('[data-av]'); if (av) {
+      var dv = DEM.filter(function (x) { return x.id === av.getAttribute('data-id'); })[0]; if (!dv) return;
+      av.disabled = true; var mv = av.parentNode.querySelector('[data-av-m]'); mv.textContent = 'Envoi…';
+      api('/api/valider', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ id: dv.id, type: av.getAttribute('data-av') }) }).then(function (r) {
+        if (!r.ok) { av.disabled = false; mv.textContent = (r.j && r.j.erreur) || 'Impossible, réessaie.'; return; }
+        dv.vu = true; rendreAuj(); rendreDem(); titreAdmin(); infoEtat((av.getAttribute('data-av') === 'vip' ? 'Membre VIP validé : ' : 'Code envoyé : ') + dv.nom + ' reçoit ' + r.j.code + '.', 'ok');
+      });
+      return;
+    }
     var ac = e.target.closest('[data-ac]'); if (ac) {
       var d = DEM.filter(function (x) { return x.id === ac.getAttribute('data-ac'); })[0]; if (!d) return;
       var code = nouveauCode(); while (CARTES.some(function (c) { return c.code === code; })) code = nouveauCode();
