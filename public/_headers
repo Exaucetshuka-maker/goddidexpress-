@@ -6,3 +6,15 @@
   Cache-Control: public, max-age=3600
 /manifest.webmanifest
   Cache-Control: public, max-age=3600
+/logo-h.png
+  Cache-Control: public, max-age=604800
+/logo-web.png
+  Cache-Control: public, max-age=604800
+/holo.js
+  Cache-Control: public, max-age=3600, stale-while-revalidate=86400
+/qr.js
+  Cache-Control: public, max-age=3600, stale-while-revalidate=86400
+/ticket.js
+  Cache-Control: public, max-age=3600, stale-while-revalidate=86400
+/products.json
+  Cache-Control: public, max-age=300, stale-while-revalidate=3600

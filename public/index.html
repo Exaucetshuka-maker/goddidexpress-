@@ -138,7 +138,8 @@ body[data-v="commander"] .fab,body[data-v="commander"] .btn,body[data-v="command
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Big+Shoulders+Display:wght@700;800&family=Bricolage+Grotesque:opsz,wght@12..96,400..700&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Big+Shoulders+Display:wght@700;800&family=Bricolage+Grotesque:opsz,wght@12..96,400..700&display=swap" media="print" onload="this.media='all'">
+<noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Big+Shoulders+Display:wght@700;800&family=Bricolage+Grotesque:opsz,wght@12..96,400..700&display=swap"></noscript>
 <style>
 /* Layout: application mobile façon étiquette de colis. En-tête, puis 5 vues (une par stratégie) commandées par une barre d'onglets en bas. Un seul look, noir et orange, comme la charte. */
 :root {
@@ -413,7 +414,7 @@ footer .tel { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; co
 .bloc > header { display: grid; gap: 6px; }
 .bloc h2 { font-size: clamp(30px, 9vw, 40px); }
 .bloc p { color: var(--brume); font-size: 14.5px; max-width: 52ch; }
-.js .rv { opacity: 0; transform: translateY(16px); transition: opacity .6s ease, transform .6s ease; }
+.js .rv { opacity: 0; transform: translateY(8px); transition: opacity .3s ease, transform .3s ease; }
 .js .rv.in { opacity: 1; transform: none; }
 .champ-ia { position: relative; }
 .champ-ia input { padding-left: 44px; min-height: 52px; border-color: var(--orange); box-shadow: 0 0 0 3px rgba(255, 106, 19, .12), 0 0 28px rgba(255, 106, 19, .18); }
@@ -722,7 +723,7 @@ section header > .kicker, .bloc header > .kicker { display: none; }
   <div class="hl" id="hl" hidden>Pas de réseau. Tu peux continuer à parcourir, et ta demande est gardée sur ton téléphone.</div>
   <header class="top">
     <div class="marque">
-      <a href="/" aria-label="GOD DID EXPRESS, accueil" style="display:block;background:#fff;border-radius:10px;padding:6px 10px;line-height:0"><img src="logo-web.png" alt="GOD DID EXPRESS" width="240" height="60" style="height:38px;width:auto;max-width:56vw"></a>
+      <a href="/" aria-label="GOD DID EXPRESS, accueil" style="display:block;background:#fff;border-radius:10px;padding:6px 10px;line-height:0"><img src="logo-h.png" alt="GOD DID EXPRESS" width="151" height="38" style="height:38px;width:auto;max-width:56vw"></a>
       <div class="base">Kinshasa, RDC<br>et le monde</div>
     </div>
     <div class="ruban" aria-hidden="true"><div class="ruban-in" id="ruban-in"></div></div>
@@ -3059,6 +3060,7 @@ section header > .kicker, .bloc header > .kicker { display: none; }
 
   /* Écran d'ouverture, une fois par visite */
   (function () {
+    return; /* écran d'ouverture retiré : le contenu s'affiche tout de suite */
     if (REDUIT) return;
     var vu = false;
     try { vu = sessionStorage.getItem('gde-boot') === '1'; sessionStorage.setItem('gde-boot', '1'); } catch (e) {}
