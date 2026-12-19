@@ -292,6 +292,24 @@ async function lireListe(env, cle) {
   try { return t ? JSON.parse(t) : []; } catch (e) { return []; }
 }
 
+/* Historique des prix du jour : une photo par jour, pour la courbe et la variation façon bourse */
+const cleHist = (l, t) => [l.id, t.m, t.g || '', t.d || ''].join('|');
+async function majHist(env, etat) {
+  try {
+    const t = await env.GDE.get('iphh'); let H = {}; try { H = t ? JSON.parse(t) : {}; } catch (e) {}
+    const jour = new Date(Date.now() + 3600000).toISOString().slice(0, 10), snap = {};
+    (etat.listes || []).filter((l) => l.on).forEach((l) => (l.items || []).forEach((it) => { if (it.p > 0) snap[cleHist(l, it)] = it.p; }));
+    H[jour] = snap; const out = {}; Object.keys(H).sort().slice(-45).forEach((j) => { out[j] = H[j]; });
+    await env.GDE.put('iphh', JSON.stringify(out));
+  } catch (e) { /* sans effet sur la sauvegarde */ }
+}
+async function avecHist(env, etat) {
+  try {
+    const t = await env.GDE.get('iphh'); if (!t || !etat || !etat.listes) return etat; const H = JSON.parse(t), jours = Object.keys(H).sort().slice(-15), hist = {};
+    (etat.listes || []).forEach((l) => (l.items || []).forEach((it) => { const k = cleHist(l, it), pts = jours.filter((j) => H[j][k] > 0).map((j) => [j, H[j][k]]); if (pts.length >= 2) hist[k] = pts; }));
+    return Object.keys(hist).length ? { ...etat, hist } : etat;
+  } catch (e) { return etat; }
+}
 async function lireEtat(env) {
   if (!env.GDE) return {};
   const t = await env.GDE.get('state');
@@ -328,7 +346,7 @@ async function servirPageAvecEtat(request, env) {
   const rep = await env.ASSETS.fetch(request);
   const ct = rep.headers.get('content-type') || '';
   if (!rep.ok || !ct.includes('text/html')) return rep;
-  const etat = await lireEtat(env);
+  const etat = await avecHist(env, await lireEtat(env));
   let html = await rep.text();
   html = html.replace(/(<script type="application\/json" id="gde-state">)[\s\S]*?(<\/script>)/, (m, a, b) => a + echapper(JSON.stringify(etat)) + b);
   try { const m = await metaPartage(new URL(request.url), etat, env, request); if (m) {
@@ -394,7 +412,7 @@ async function traiter(request, env) {
     if (!env.GDE) return json({ erreur: 'Stockage non branché' }, 500);
 
     /* Données publiques */
-    if (p === '/api/state' && request.method === 'GET') return json(await lireEtat(env));
+    if (p === '/api/state' && request.method === 'GET') return json(await avecHist(env, await lireEtat(env)));
 
     /* Photos publiques */
     const mi = /^\/api\/img\/([A-Za-z0-9_-]{1,40})$/.exec(p);
@@ -631,6 +649,15 @@ async function traiter(request, env) {
       const pr = (await lireListe(env, 'parrains')).find((x) => finTel(x.tel) === tl);
       return json({ parrain: pr ? pr.code : '', vip: (await lireListe(env, 'vips')).some((x) => finTel(x.tel) === tl) });
     }
+    /* Code de livraison : seulement pour le client qui donne la bonne référence ET le bon téléphone */
+    if (p === '/api/mon-code' && request.method === 'POST') {
+      if (limite(request, 'moncode', 8)) return json({ erreur: 'Trop d\'essais, réessaie dans une minute.' }, 429);
+      let b; try { b = await lireObjet(request); } catch (e) { return json({ erreur: 'Requête invalide' }, 400); }
+      const ref = String(b.ref || '').toUpperCase().replace(/[^A-Z0-9-]/g, ''), tel = finTel(b.tel);
+      const c = (await lireListe(env, 'cmds')).find((x) => x.ref === ref);
+      if (!c || tel.length < 8 || finTel(c.tel) !== tel) return json({ erreur: 'Ce numéro n\'est pas relié à cette commande.' }, 404);
+      return json({ code: c.cl || '' });
+    }
     /* Le client valide la photo de son produit, ou demande un changement (référence + téléphone) */
     if (p === '/api/cmd-qc' && request.method === 'POST') {
       if (limite(request, 'cmdqc', 8)) return json({ erreur: 'Trop d\'essais, réessaie dans une minute.' }, 429);
@@ -727,7 +754,7 @@ async function traiter(request, env) {
       await env.GDE.put(k, String(n + 1), { expirationTtl: 600 });
       const c = (await cmdsEtDemandes(env)).find((x) => x.ref === mm[1].toUpperCase());
       if (!c) return json({ erreur: 'Référence introuvable' }, 404);
-      return json({ msgs: (await lireListe(env, 'msgs')).filter((m) => m.ref === c.ref).slice(-10).reverse().map((m) => ({ txt: m.txt, t: m.t, ph: m.ph || '' })), ref: c.ref, lieu: c.lieu || '', liv: c.liv && (c.liv.nom || c.liv.heure) ? { nom: String(c.liv.nom || ''), tel: String(c.liv.tel || ''), heure: String(c.liv.heure || '') } : null, total: Number(c.total) || 0, paye: Number(c.paye) || 0, att: Number(c.att) || 0, nom: c.nom, prod: c.prod, cran: c.cran, mode: c.mode, orig: c.orig || 'Chine', typ: c.typ || 'achat', ou: c.ou || '', arr: c.arr, maj: c.maj, pr: c.pr || [], dts: c.dts || [], qc: ((await lireQc(env))[c.ref] || {}).c || '', pays: (await lireListe(env, 'paiements')).filter((x) => x.ref === c.ref).slice(-8).reverse().map((x) => ({ montant: x.montant, op: x.op || '', t: x.t, st: x.st })), pay: (await lireListe(env, 'paiements')).filter((x) => x.ref === c.ref).slice(-1).map((x) => ({ st: x.st, montant: x.montant }))[0] || null });
+      return json({ msgs: (await lireListe(env, 'msgs')).filter((m) => m.ref === c.ref).slice(-10).reverse().map((m) => ({ txt: m.txt, t: m.t, ph: m.ph || '' })), ref: c.ref, lieu: c.lieu || '', liv: c.liv && (c.liv.nom || c.liv.heure) ? { nom: String(c.liv.nom || ''), tel: String(c.liv.tel || ''), heure: String(c.liv.heure || '') } : null, total: Number(c.total) || 0, paye: Number(c.paye) || 0, att: Number(c.att) || 0, nom: c.nom, prod: c.prod, cran: c.cran, mode: c.mode, orig: c.orig || 'Chine', typ: c.typ || 'achat', ou: c.ou || '', arr: c.arr, lim: c.lim || '', maj: c.maj, pr: c.pr || [], dts: c.dts || [], qc: ((await lireQc(env))[c.ref] || {}).c || '', pays: (await lireListe(env, 'paiements')).filter((x) => x.ref === c.ref).slice(-8).reverse().map((x) => ({ montant: x.montant, op: x.op || '', t: x.t, st: x.st })), pay: (await lireListe(env, 'paiements')).filter((x) => x.ref === c.ref).slice(-1).map((x) => ({ st: x.st, montant: x.montant }))[0] || null });
     }
 
     /* Tout ce qui suit demande d'être connecté */
@@ -783,7 +810,7 @@ async function traiter(request, env) {
         if (!c) return json({ erreur: 'Mot de passe demandé pour changer les numéros, adresses et e-mails.', mdp: true }, 403);
         if (!auth || !egal(await pbkdf2(c, auth.salt, auth.iter), auth.hash)) { await env.GDE.put(f.k, String(f.n + 1), { expirationTtl: 900 }); return json({ erreur: 'Mot de passe incorrect', mdp: true }, 403); }
       }
-      await env.GDE.put('state', JSON.stringify(propre));
+      await env.GDE.put('state', JSON.stringify(propre)); await majHist(env, propre);
       return json(propre);
     }
 
@@ -850,6 +877,19 @@ async function traiter(request, env) {
       await env.GDE.put('parts', JSON.stringify(propre)); return json({ parts: propre });
     }
     if (p === '/api/cmds' && request.method === 'GET') return json({ cmds: await lireListe(env, 'cmds'), qc: await lireQc(env) });
+    /* Livraison confirmée avec le code que le client donne au livreur */
+    if (p === '/api/livrer' && request.method === 'POST') {
+      let b; try { b = await lireObjet(request); } catch (e) { return json({ erreur: 'Requête invalide' }, 400); }
+      const ref = String(b.ref || '').toUpperCase().replace(/[^A-Z0-9-]/g, ''), code = String(b.code || '').replace(/\D/g, '');
+      const L = await lireListe(env, 'cmds'), c = L.find((x) => x.ref === ref);
+      if (!c) return json({ erreur: 'Commande introuvable.' }, 404);
+      if (!c.cl || code !== c.cl) return json({ erreur: 'Code incorrect. Demande-le de nouveau au client.' }, 400);
+      const fin = c.typ === 'stock' ? 3 : 7, jour = new Date().toISOString().slice(0, 10);
+      c.cran = fin; c.maj = jour; c.dts = Array.isArray(c.dts) ? c.dts.slice(0, 8) : []; while (c.dts.length < fin) c.dts.push(''); c.dts[fin - 1] = jour;
+      await env.GDE.put('cmds', JSON.stringify(L)); await toucher(env);
+      const tl = finTel(c.tel); if (tl.length >= 8) await ajouterMsgs(env, [{ id: Date.now().toString(36) + Math.random().toString(36).slice(2, 5), tel: tl, ref: c.ref, txt: 'Ta commande ' + c.ref + ' est livrée, code vérifié. Merci pour ta confiance !', t: Date.now(), auto: true }]);
+      return json({ ok: true, cmds: L });
+    }
     /* Validation d'une demande de code de parrainage ou d'adhésion au Club VIP : le code et le message partent tout de suite */
     if (p === '/api/valider' && request.method === 'POST') {
       let b; try { b = await lireObjet(request); } catch (e) { return json({ erreur: 'Requête invalide' }, 400); }
@@ -886,9 +926,10 @@ async function traiter(request, env) {
       const vues = new Set(), dt = (v) => (/^\d{4}-\d{2}-\d{2}$/.test(String(v || '')) ? String(v) : '');
       const propre = (Array.isArray(b.cmds) ? b.cmds : []).slice(0, 400).map((c) => ({
         ref: String(c.ref || '').toUpperCase().replace(/[^A-Z0-9-]/g, ''), nom: txt(c.nom, 40), tel: txt(c.tel, 30), prod: txt(c.prod, 100),
-        cran: Math.max(0, Math.min(7, Math.round(nombre(c.cran)))), mode: c.mode === 'bateau' ? 'bateau' : 'avion', orig: ['Chine', 'Dubaï', 'Istanbul', 'Stock'].includes(c.orig) ? c.orig : 'Chine', typ: c.typ === 'expedition' ? 'expedition' : c.typ === 'stock' ? 'stock' : 'achat', ou: txt(c.ou, 80), code: txt(c.code, 30).toUpperCase().replace(/[^A-Z0-9_-]/g, ''), total: Math.max(0, Math.min(1e6, nombre(c.total))), att: Math.max(0, Math.min(1e6, nombre(c.att))), paye: Math.max(0, Math.min(1e6, nombre(c.paye))), arr: dt(c.arr), lieu: txt(c.lieu, 60), liv: { nom: txt(c.liv && c.liv.nom, 40), tel: txt(c.liv && c.liv.tel, 30), heure: txt(c.liv && c.liv.heure, 40) }, maj: dt(c.maj) || new Date().toISOString().slice(0, 10), pr: (Array.isArray(c.pr) ? c.pr : []).slice(0, 8).map((x) => (typeof x === 'string' && /^\/api\/img\/[A-Za-z0-9_-]{1,40}(\?v=\d+)?$/.test(x) ? x : '')), dts: (Array.isArray(c.dts) ? c.dts : []).slice(0, 8).map((x) => dt(x)),
+        cran: Math.max(0, Math.min(7, Math.round(nombre(c.cran)))), mode: c.mode === 'bateau' ? 'bateau' : 'avion', orig: ['Chine', 'Dubaï', 'Istanbul', 'Stock'].includes(c.orig) ? c.orig : 'Chine', typ: c.typ === 'expedition' ? 'expedition' : c.typ === 'stock' ? 'stock' : 'achat', ou: txt(c.ou, 80), code: txt(c.code, 30).toUpperCase().replace(/[^A-Z0-9_-]/g, ''), total: Math.max(0, Math.min(1e6, nombre(c.total))), att: Math.max(0, Math.min(1e6, nombre(c.att))), paye: Math.max(0, Math.min(1e6, nombre(c.paye))), arr: dt(c.arr), lieu: txt(c.lieu, 60), liv: { nom: txt(c.liv && c.liv.nom, 40), tel: txt(c.liv && c.liv.tel, 30), heure: txt(c.liv && c.liv.heure, 40) }, maj: dt(c.maj) || new Date().toISOString().slice(0, 10), pr: (Array.isArray(c.pr) ? c.pr : []).slice(0, 8).map((x) => (typeof x === 'string' && /^\/api\/img\/[A-Za-z0-9_-]{1,40}(\?v=\d+)?$/.test(x) ? x : '')), dts: (Array.isArray(c.dts) ? c.dts : []).slice(0, 8).map((x) => dt(x)), lim: txt(c.lim, 25).replace(/[^0-9T:\-]/g, ''), cl: /^\d{4}$/.test(String(c.cl || '')) ? String(c.cl) : '',
       })).filter((c) => /^[A-Z0-9-]{4,30}$/.test(c.ref) && !vues.has(c.ref) && vues.add(c.ref));
       const avant = await lireListe(env, 'cmds'), auto = [], etat0 = await lireEtat(env);
+      propre.forEach((c) => { if (!c.cl) { const o0 = avant.find((x) => x.ref === c.ref); c.cl = (o0 && o0.cl) || String(1000 + (crypto.getRandomValues(new Uint32Array(1))[0] % 9000)); } });
       propre.forEach((c) => {
         const o = avant.find((x) => x.ref === c.ref), tl = finTel(c.tel); if (!o || tl.length < 8) return;
         const base = NOMS_ET[c.typ] || NOMS_ET.achat, cust = etat0.etapes && (c.typ === 'stock' ? etat0.etapes.stock : etat0.etapes.achat), noms = cust ? base.map((n, i) => (cust[i] && cust[i][0] && !(c.typ === 'expedition' && i === 3)) ? cust[i][0] : n) : base;

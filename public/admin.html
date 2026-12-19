@@ -299,6 +299,7 @@ details.cm-maj>summary{cursor:pointer;font-weight:800;padding:6px 0;color:var(--
 
     <section id="t-cmd" class="grille cache" style="gap:12px">
       <p class="note">Tous tes colis au même endroit. Touche une étape pour filtrer, cherche par numéro, prénom, produit ou téléphone, avance un colis en un clic, et ouvre « Modifier cette commande » pour le reste. Le client voit les changements en direct dans son Suivi, après « Enregistrer et publier ».</p>
+      <div id="cm-dash"></div>
       <div class="carte" id="cm-bord">
         <div class="rang" style="justify-content:space-between;align-items:baseline"><strong>Tous mes colis</strong><span class="note" id="cm-bord-n"></span></div>
         <div id="cm-chips" style="display:flex;gap:6px;flex-wrap:wrap;margin-top:8px"></div>
@@ -1686,6 +1687,19 @@ details.cm-maj>summary{cursor:pointer;font-weight:800;padding:6px 0;color:var(--
     if (imp) h += '<button type="button" class="cm-chip rouge' + (CM_F === '#impaye' ? ' on' : '') + '" data-f="#impaye">Pas soldés<b>' + imp + '</b></button>';
     $('cm-chips').innerHTML = h;
   }
+  function rendreDash() {
+    var el = $('cm-dash'); if (!el) return;
+    var auj = jourJ(), nv = 0, tr = 0, due = 0, ret = 0, liv = 0, O = {}, att = 0;
+    CMDS.forEach(function (c) {
+      var f = cmFini(c); if (c.dts && c.dts[0] === auj) nv++;
+      if (f) liv++; else { var o = c.typ === 'stock' ? 'Stock Kinshasa' : (c.orig || 'Chine'); O[o] = (O[o] || 0) + 1; if (c.typ !== 'stock' && c.cran >= 4) tr++; if (cmRetard(c)) ret++; }
+      var t = Number(c.total) || 0, p = Number(c.paye) || 0; if (!f && t > p) { due += t - p; att++; }
+    });
+    var enC = CMDS.length - liv, mx = Math.max.apply(null, Object.keys(O).map(function (k) { return O[k]; }).concat([1]));
+    function k(n, t, c) { return '<div class="carte" style="padding:10px;text-align:center"><div style="font-size:26px;font-weight:800;color:' + (n ? c : 'var(--brume)') + '">' + n + '</div><div class="note">' + t + '</div></div>'; }
+    el.innerHTML = '<div class="grille" style="grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:8px">' + k(enC, 'colis en cours', 'var(--orange)') + k(tr, 'en transit', 'var(--orange)') + k(ret, 'en retard', '#ff8a8d') + k(Math.round(due) + ' $', 'à encaisser (' + att + ')', '#ff8a8d') + k(liv, 'livrés', '#4ade80') + '</div>' +
+      '<div class="carte" style="margin-top:8px"><strong>Colis en cours par origine</strong>' + (Object.keys(O).map(function (o) { return '<div class="rang" style="align-items:center;gap:8px;margin-top:6px"><span class="note" style="width:104px;flex:none">' + esc(o) + '</span><span style="flex:1;height:10px;background:#2a2a2c;border-radius:6px;overflow:hidden"><i style="display:block;height:100%;width:' + Math.round(O[o] / mx * 100) + '%;background:var(--orange)"></i></span><b>' + O[o] + '</b></div>'; }).join('') || '<p class="note">Aucun colis en cours.</p>') + '</div>';
+  }
   function rendreCmds() {
     var q = $('cm-q').value.trim().toLowerCase();
     rendreChips();
@@ -1695,13 +1709,13 @@ details.cm-maj>summary{cursor:pointer;font-weight:800;padding:6px 0;color:var(--
       var i = CMDS.indexOf(c), opts = (c.typ === 'stock' ? ETAPES_STOCK : ETAPES.concat(['Livré']).slice(0, 7)).map(function (e, n) { if (c.typ === 'expedition' && n === 3) e = 'Colis reçu chez nous'; return '<option value="' + n + '"' + (n === Math.min(etp(c).length - 1, c.cran) ? ' selected' : '') + '>' + (n + 1) + '. ' + esc(e) + '</option>'; }).join('');
       var pa = cmPaie(c), last = Math.min(etp(c).length - 1, c.cran), ph = c.pr && c.pr[last];
       var tot = Number(c.total) || 0, paye = Number(c.paye) || 0, av = cmAvance(c), couleur = pa[1];
-      var demande = tot > 0 && paye < tot ? '<div class="rang" style="margin-top:6px"><span class="note" style="flex-basis:100%">Le client n\'a pas tout payé ? Envoie-lui la demande :</span>' + (paye <= 0 && av < tot ? '<button class="btn mini" data-ca="dem-av" type="button">Demander l\'avance (' + av + ' $)</button>' : '') + '<button class="btn mini' + (paye <= 0 && av < tot ? ' ghost' : '') + '" data-ca="dem-tot" type="button">Demander ' + (paye > 0 ? 'le solde (' + Math.round((tot - paye) * 100) / 100 : 'la totalité (' + tot) + ' $)</button></div>' : (tot > 0 ? '' : '<p class="note" style="margin:6px 0">Fixe d\'abord le total dans « Modifier cette commande » pour pouvoir demander un paiement.</p>');
+      var demande = tot > 0 && paye < tot ? '<div class="rang" style="margin-top:6px"><span class="note" style="flex-basis:100%">Le client n\'a pas tout payé ? Envoie-lui la demande :</span>' + (paye <= 0 && av < tot ? '<button class="btn mini" data-ca="dem-av" type="button">Demander l\'avance (' + av + ' $)</button>' : '') + '<button class="btn mini' + (paye <= 0 && av < tot ? ' ghost' : '') + '" data-ca="dem-tot" type="button">Demander ' + (paye > 0 ? 'le solde (' + Math.round((tot - paye) * 100) / 100 : 'la totalité (' + tot) + ' $)</button><button class="btn ghost mini" data-ca="relance" type="button">Relancer sur WhatsApp</button></div>' : (tot > 0 ? '' : '<p class="note" style="margin:6px 0">Fixe d\'abord le total dans « Modifier cette commande » pour pouvoir demander un paiement.</p>');
       return '<div class="carte" style="border-left:4px solid ' + couleur + '" data-cm="' + i + '"><div class="rang" style="justify-content:space-between"><strong>' + esc(c.prod || 'Colis') + '</strong><span class="pastille">' + esc(source(c)) + ' · ' + esc(c.ref) + '</span></div>' +
         '<div class="cm-etat"><span class="e">' + esc(cranNom2(c)) + '</span><span class="p" style="color:' + pa[1] + '">' + esc(pa[0]) + '</span></div>' +
         (cmRetard(c) ? '<div class="cm-alerte">En retard : arrivée prévue le ' + esc(dateFr(c.arr)) + '</div>' : '') +
         (QCM[c.ref] ? '<p class="note" style="margin:4px 0;font-weight:700;color:' + (QCM[c.ref].c === 'ok' ? '#4ade80' : '#ff6a00') + '">' + (QCM[c.ref].c === 'ok' ? '✓ Le client a validé la photo du produit' : 'Le client demande un changement sur la photo du produit') + '</p>' : '') +
         '<div class="note">' + esc(c.nom) + (c.tel ? ', ' + esc(c.tel) : '') + (c.typ === 'expedition' ? ' · expédition seulement' + (c.ou ? ' (colis chez : ' + esc(c.ou) + ')' : '') : '') + ' · ' + esc(c.orig || 'Chine') + ' → Kinshasa, par ' + (c.mode === 'bateau' ? 'bateau' : 'avion') + (c.arr ? ' · arrivée ' + esc(dateFr(c.arr)) : '') + '</div>' +
-        demande + '<div class="rang" style="margin-top:6px"><button class="btn mini" data-ca="suiv" type="button"' + (cmFini(c) ? ' disabled' : '') + '>Étape suivante</button><button class="btn ghost mini" data-ca="msg" type="button">Prévenir le client</button>' + (c.tel ? '<a class="btn ghost mini" href="tel:' + esc(String(c.tel).replace(/[^\d+]/g, '')) + '">Appeler</a>' : '') + '</div>' +
+        demande + (c.cl && !cmFini(c) && c.cran >= (c.typ === 'stock' ? 1 : 5) ? '<div class="rang" style="margin-top:6px;align-items:center"><span class="note" style="flex-basis:100%">Livraison : le client te donne son code à 4 chiffres à la remise du colis.</span><input data-cl inputmode="numeric" maxlength="4" placeholder="Code" style="width:90px;text-align:center;font-weight:800"><button class="btn mini" data-ca="livrer" type="button">Confirmer la livraison</button><span class="note" data-cl-m aria-live="polite"></span></div>' : '') + '<div class="rang" style="margin-top:6px"><button class="btn mini" data-ca="suiv" type="button"' + (cmFini(c) ? ' disabled' : '') + '>Étape suivante</button><button class="btn ghost mini" data-ca="msg" type="button">Prévenir le client</button>' + (c.tel ? '<a class="btn ghost mini" href="tel:' + esc(String(c.tel).replace(/[^\d+]/g, '')) + '">Appeler</a>' : '') + '</div>' +
         '<details class="cm-maj" data-ref="' + esc(c.ref) + '"' + (CM_OUVERT['maj' + c.ref] ? ' open' : '') + '><summary>Mettre à jour pour le client</summary>' +
         '<div class="note" style="margin:4px 0 8px">Le client le voit tout de suite dans son Suivi, sans que tu aies à enregistrer.</div>' +
         '<div class="grille"><div><label>Étape</label><select data-mj="cran">' + opts + '</select></div><div><label>Où est le colis ?</label><input data-mj="lieu" maxlength="60" value="' + esc(c.lieu || '') + '" placeholder="Ex. Entrepôt de Guangzhou"></div></div>' +
@@ -1712,11 +1726,11 @@ details.cm-maj>summary{cursor:pointer;font-weight:800;padding:6px 0;color:var(--
         '<div class="grille g2"><div><label>Étape</label><select data-cf="cran">' + opts + '</select></div><div><label>Arrivée estimée</label><input type="date" data-cf="arr" value="' + esc(c.arr) + '"></div></div>' +
         '<div class="grille g2"><div><label>Livreur (affiché au client)</label><input data-cf="liv_nom" maxlength="40" value="' + esc((c.liv && c.liv.nom) || '') + '" placeholder="Ex. M. Kabasele"></div><div><label>Heure de livraison prévue</label><input data-cf="liv_heure" maxlength="40" value="' + esc((c.liv && c.liv.heure) || '') + '" placeholder="Ex. Aujourd\'hui 15h"></div></div>' +
         '<div><label>Téléphone du livreur (le client peut l\'appeler)</label><input data-cf="liv_tel" inputmode="tel" maxlength="30" value="' + esc((c.liv && c.liv.tel) || '') + '" placeholder="Ex. 0991234567"></div>' +
-        '<div class="grille g2"><div><label>Total à payer ($)</label><input data-cf="total" inputmode="decimal" value="' + (c.total || '') + '" placeholder="Ex. 120"></div><div><label>Déjà payé ($)</label><input data-cf="paye" inputmode="decimal" value="' + (c.paye || '') + '" placeholder="Ex. 60"></div></div>' + '<div><label>Avance demandée ($, sinon la moitié du total)</label><input data-cf="att" inputmode="decimal" value="' + (c.att || '') + '" placeholder="Ex. 60"></div>' + '<div><label>Code partenaire utilisé (facultatif)</label><input data-cf="code" maxlength="30" style="text-transform:uppercase" value="' + esc(c.code || '') + '" placeholder="Ex. MARIE10"></div>' + '<div class="note" data-reste>' + (c.total > 0 ? 'Reste à payer : <b>' + Math.max(0, Math.round((c.total - (c.paye || 0)) * 100) / 100) + ' $</b>' : '') + '</div>' +
+        '<div class="grille g2"><div><label>Total à payer ($)</label><input data-cf="total" inputmode="decimal" value="' + (c.total || '') + '" placeholder="Ex. 120"></div><div><label>Déjà payé ($)</label><input data-cf="paye" inputmode="decimal" value="' + (c.paye || '') + '" placeholder="Ex. 60"></div></div>' + '<div><label>Avance demandée ($, sinon la moitié du total)</label><input data-cf="att" inputmode="decimal" value="' + (c.att || '') + '" placeholder="Ex. 60"></div>' + '<div><label>Payer avant le (le client voit un compte à rebours)</label><input type="datetime-local" data-cf="lim" value="' + esc(c.lim || '') + '"></div>' + '<div><label>Code partenaire utilisé (facultatif)</label><input data-cf="code" maxlength="30" style="text-transform:uppercase" value="' + esc(c.code || '') + '" placeholder="Ex. MARIE10"></div>' + '<div class="note" data-reste>' + (c.total > 0 ? 'Reste à payer : <b>' + Math.max(0, Math.round((c.total - (c.paye || 0)) * 100) / 100) + ' $</b>' : '') + '</div>' +
         '<div class="rang" style="align-items:center">' + (ph ? '<img src="' + esc(ph) + '" alt="Preuve" style="width:54px;height:54px;object-fit:cover;border-radius:6px"><button class="btn ghost mini" data-ca="preuve-x" type="button">Retirer la preuve</button>' : '') + '<button class="btn ghost mini" data-ca="etiq" type="button">Imprimer l\'étiquette QR</button><button class="btn ghost mini" data-ca="preuve" type="button">' + (ph ? 'Changer la photo de preuve' : 'Ajouter la photo de preuve de cette étape') + '</button></div>' +
         '<div class="rang"><button class="btn danger mini" data-ca="suppr" type="button">Supprimer</button></div></details></div>';
     }).join('') || '<p class="note">' + (CMDS.length ? 'Aucun colis dans cette catégorie.' : 'Aucune commande pour le moment.') + '</p>';
-    rendreClients(); rendreAuj();
+    rendreClients(); rendreAuj(); rendreDash();
   }
   $('cm-chips').addEventListener('click', function (e) { var b = e.target.closest('[data-f]'); if (!b) return; CM_F = b.getAttribute('data-f'); rendreCmds(); });
   $('cm-liste').addEventListener('toggle', function (e) { var d = e.target; if (d && d.classList && d.classList.contains('cm-edit')) { if (d.open) CM_OUVERT[d.getAttribute('data-ref')] = 1; else delete CM_OUVERT[d.getAttribute('data-ref')]; } else if (d && d.classList && d.classList.contains('cm-maj')) { if (d.open) CM_OUVERT['maj' + d.getAttribute('data-ref')] = 1; else delete CM_OUVERT['maj' + d.getAttribute('data-ref')]; } }, true);
@@ -1835,6 +1849,7 @@ details.cm-maj>summary{cursor:pointer;font-weight:800;padding:6px 0;color:var(--
     if (e.target.getAttribute('data-mj')) return;
     var f = e.target.getAttribute('data-cf'); if (!f) return; var c = CMDS[Number(e.target.closest('[data-cm]').getAttribute('data-cm'))];
     if (f.indexOf('liv_') === 0) { c.liv = c.liv || {}; c.liv[f.slice(4)] = e.target.value.trim(); cmTouch(c); return; }
+    if (f === 'lim') { c.lim = e.target.value || ''; cmTouch(c); return; }
     if (f === 'code') { c.code = e.target.value.trim().toUpperCase().replace(/[^A-Z0-9_-]/g, ''); cmTouch(c); rendrePart(); return; } if (f === 'cran') c.cran = Number(e.target.value); else if (f === 'arr') c.arr = e.target.value; else if (f === 'total' || f === 'paye' || f === 'att') { c[f] = Number(String(e.target.value).replace(',', '.')) || 0; cmTouch(c); var rs = e.target.closest('[data-cm]').querySelector('[data-reste]'); if (rs) rs.innerHTML = c.total > 0 ? 'Reste à payer : <b>' + Math.max(0, Math.round((c.total - (c.paye || 0)) * 100) / 100) + ' $</b>' : ''; return; } cmTouch(c); rendreCmds();
   });
   $('cm-liste').addEventListener('click', function (e) {
@@ -1864,6 +1879,22 @@ details.cm-maj>summary{cursor:pointer;font-weight:800;padding:6px 0;color:var(--
       if (!(mt > 0)) return;
       cmEnvoyerMsg(c, 'Paiement demandé pour ta commande ' + c.ref + ' : ' + (a === 'dem-av' ? 'avance' : P > 0 ? 'solde' : 'totalité') + ' de ' + mt + ' $. Ouvre ton Suivi et touche « Payer ». Les étapes avancent dès que ton paiement est confirmé.');
       return;
+    }
+    if (a === 'livrer') {
+      var row = b.closest('.rang'), ci = row.querySelector('[data-cl]'), cm = row.querySelector('[data-cl-m]');
+      if (!/^\d{4}$/.test(ci.value)) { cm.textContent = 'Écris les 4 chiffres.'; return; }
+      b.disabled = true; cm.textContent = 'Vérification…';
+      api('/api/livrer', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ ref: c.ref, code: ci.value }) }).then(function (r) {
+        if (!r.ok) { b.disabled = false; cm.textContent = (r.j && r.j.erreur) || 'Code incorrect.'; return; }
+        var n = (r.j.cmds || []).filter(function (x) { return x.ref === c.ref; })[0]; if (n) { c.cran = n.cran; c.maj = n.maj; c.dts = n.dts; }
+        rendreCmds(); infoEtat('Livraison confirmée pour ' + c.nom + '.', 'ok');
+      });
+      return;
+    }
+    if (a === 'relance') {
+      var T2 = Number(c.total) || 0, P2 = Number(c.paye) || 0, rs = Math.round((T2 - P2) * 100) / 100, tl = facTel(c.tel);
+      var tx2 = 'Bonjour ' + c.nom + ', ta commande « ' + (c.prod || 'colis') + ' » attend ton paiement (' + rs + ' $)' + (c.lim ? ' avant le ' + dateFr(String(c.lim).slice(0, 10)) + ' à ' + String(c.lim).slice(11, 16) : '') + '. Paye ici, ça avance tout de suite : https://goddidexpress.com/?suivi=' + c.ref;
+      window.open((tl ? 'https://wa.me/' + tl : 'https://wa.me/') + '?text=' + encodeURIComponent(tx2), '_blank'); return;
     }
     if (a === 'suiv') {
       if (c.cran + 1 >= cmDepuis(c) && cmVerrou(c) && !confirm('Cette commande n\'est pas payée (' + c.total + ' $). Le client ne verra pas les étapes suivantes tant que son paiement n\'est pas confirmé. Avancer quand même ?')) return;
