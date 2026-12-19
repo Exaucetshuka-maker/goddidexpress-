@@ -214,8 +214,8 @@
       if (im) {
         var kc = Math.max(Wa / im.width, ph / im.height), kf = Math.min(Wa / im.width, ph / im.height);
         ctx.save(); ctx.beginPath(); ctx.rect(0, 0, Wa, ph); ctx.clip();
-        var kz = kf * Math.min(kc / kf, 1.45), w2 = im.width * kz, h2 = im.height * kz;
-        if (kz < kc - .001) {
+        var kz = kf * .92, w2 = im.width * kz, h2 = im.height * kz;   // produit toujours en entier, avec de l'air autour
+        {
           var sm = document.createElement('canvas'); sm.width = 36; sm.height = Math.max(8, Math.round(36 * ph / Wa)); var sx = sm.getContext('2d'); var kk = Math.max(sm.width / im.width, sm.height / im.height); sx.drawImage(im, (sm.width - im.width * kk) / 2, (sm.height - im.height * kk) / 2, im.width * kk, im.height * kk);
           ctx.drawImage(sm, 0, 0, Wa, ph); ctx.fillStyle = 'rgba(14,13,12,.45)'; ctx.fillRect(0, 0, Wa, ph);
         }
