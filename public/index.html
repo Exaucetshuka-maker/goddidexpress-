@@ -333,6 +333,7 @@ footer .tel { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; co
 .chip small { font-family: var(--f-mono); font-size: 11px; opacity: .7; margin-left: 6px; }
 .compte { font-family: var(--f-mono); font-size: 11.5px; letter-spacing: .08em; text-transform: uppercase; color: var(--brume); }
 .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 168px), 1fr)); gap: 12px; }
+#c-grid{max-height:72vh;overflow-y:auto;overscroll-behavior:contain;scrollbar-width:thin;padding-right:2px;grid-auto-rows:max-content;align-content:start}
 .prod { background: var(--carbone); border: 1px solid var(--ligne); border-radius: 8px; overflow: hidden; display: grid; grid-template-rows: auto 1fr auto; min-width: 0; }
 .prod .ph { position: relative; display: block; width: 100%; aspect-ratio: 16 / 10; padding: 0; border: 0; background: var(--ligne); cursor: pointer; }
 .prod .ph img { width: 100%; height: 100%; object-fit: cover; display: block; }
@@ -2705,6 +2706,27 @@ section header > .kicker, .bloc header > .kicker { display: none; }
     else if (b.hasAttribute('data-go')) { fermer(); show(b.getAttribute('data-go'), true); }
   });
   $('lb-open').addEventListener('click', ouvrirListe);
+  /* Catalogue : défilement vertical automatique ; il s'arrête dès que quelqu'un touche, survole ou fait défiler la liste */
+  (function () {
+    var g = $('c-grid'), pauseJusque = 0, dernier = 0, pos = 0, actif = !(window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches);
+    function arret() { pauseJusque = Date.now() + 4000; }
+    function reprise() { pauseJusque = Date.now() + 1500; }
+    ['pointerdown', 'touchstart', 'wheel', 'pointerenter', 'focusin'].forEach(function (ev) { g.addEventListener(ev, arret, { passive: true }); });
+    ['pointerleave', 'touchend', 'pointerup', 'focusout'].forEach(function (ev) { g.addEventListener(ev, reprise, { passive: true }); });
+    function pas(t) {
+      if (!dernier) dernier = t;
+      var dt = Math.min(50, t - dernier); dernier = t;
+      if (actif && Date.now() > pauseJusque && g.scrollHeight > g.clientHeight + 4 && !document.hidden) {
+        pos += dt * 0.025;
+        if (pos + g.clientHeight >= g.scrollHeight - 1) pos = 0;
+        g.scrollTop = pos;
+      } else {
+        pos = g.scrollTop;
+      }
+      requestAnimationFrame(pas);
+    }
+    requestAnimationFrame(pas);
+  })();
   $('c-grid').addEventListener('click', function (e) {
     var o = e.target.closest('[data-open]'); if (o) { ouvrirProduit(o.getAttribute('data-open')); return; }
     var a = e.target.closest('[data-add]'); if (a) bascule(a.getAttribute('data-add'));
