@@ -914,7 +914,6 @@ section header > .kicker, .bloc header > .kicker { display: none; }
         <input id="c-q" type="search" placeholder="Ex. laptop, miroir, sac, iPhone" autocomplete="off"></div>
       <div class="chips" id="c-chips" role="group" aria-label="Catégories"></div>
     </div>
-    <div class="vitrine" id="vitrine" aria-label="Vitrine : les produits défilent" hidden><div class="vit-piste" id="vit-a"></div><div class="vit-piste inv" id="vit-b"></div></div>
     <p class="note taux" id="c-taux"></p>
     <div class="compte" id="c-compte" aria-live="polite"></div>
     <div class="grid" id="c-grid"></div>
@@ -2287,7 +2286,6 @@ section header > .kicker, .bloc header > .kicker { display: none; }
       return;
     }
     if (!q && filtreCat === 'all') res = ordreJour(res);
-    $('vitrine').hidden = !!q || filtreCat !== 'all';
     $('c-grid').innerHTML = res.map(function (p, i) { return carte(p, i); }).join('');
     vieCartes();
   }
@@ -2913,16 +2911,6 @@ section header > .kicker, .bloc header > .kicker { display: none; }
     if (!vieCartes.io) vieCartes.io = new IntersectionObserver(function (en) { en.forEach(function (x) { x.target.classList.toggle('vie', x.isIntersecting); }); }, { rootMargin: '80px' });
     Array.prototype.forEach.call(L, function (c) { vieCartes.io.observe(c); });
   }
-  function rendreVitrine() {
-    var v = $('vitrine'); if (!v) return;
-    var L = melangeJour(PRODUITS.filter(function (p) { return !p.gone; })), h = Math.ceil(L.length / 2), A = L.slice(0, h), B = L.slice(h);
-    function piste(el, T) { if (!T.length) return; var html = T.map(function (p) { return mini(p); }).join(''); el.innerHTML = html + html; el.style.setProperty('--d', Math.max(40, T.length * 3.4) + 's'); }
-    piste($('vit-a'), A); piste($('vit-b'), B);
-    v.addEventListener('click', function (e) { var o = e.target.closest('[data-open]'); if (o) ouvrirProduit(o.getAttribute('data-open')); });
-    var t = null; v.addEventListener('touchstart', function () { v.classList.add('pause'); clearTimeout(t); }, { passive: true });
-    v.addEventListener('touchend', function () { clearTimeout(t); t = setTimeout(function () { v.classList.remove('pause'); }, 2500); }, { passive: true });
-    v.hidden = filtreCat !== 'all' || !!requete;
-  }
   function melangeAlea(L) { var t = L.slice(); for (var i = t.length - 1; i > 0; i--) { var j = Math.floor(Math.random() * (i + 1)), a = t[i]; t[i] = t[j]; t[j] = a; } return t; }
   function rendreVedette() {
     var L = PRODUITS.filter(function (p) { return !p.gone; }), A = L.filter(function (p) { return p.ph && p.ph.length; }), B = L.filter(function (p) { return !(p.ph && p.ph.length); });
@@ -2931,7 +2919,6 @@ section header > .kicker, .bloc header > .kicker { display: none; }
     autoRail($('vedette-rail'));
   }
   rendreVedette();
-  rendreVitrine();
   function rendreTendance() {
     var T = (STATE.tend || []).map(function (x) { return { p: PRODUITS.filter(function (q) { return q.id === x.pid; })[0], tag: x.tag }; }).filter(function (x) { return x.p; });
     var L = { Chine: 'Tendance en Chine', 'Dubaï': 'Tendance à Dubaï', Turquie: 'Tendance en Turquie', RDC: 'Demandé en RDC', Nouveau: 'Nouveauté' };
