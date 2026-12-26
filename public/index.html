@@ -1658,8 +1658,8 @@ section header > .kicker, .bloc header > .kicker { display: none; }
     var v = pts.map(function (x) { return x[1]; }), a = v[v.length - 2], b = v[v.length - 1], pc = a > 0 ? (b - a) / a * 100 : 0, up = pc >= 0;
     var mn = Math.min.apply(null, v), mx = Math.max.apply(null, v), W = 84, H = 26;
     var d = v.map(function (y, i) { return (i ? 'L' : 'M') + (i * W / (v.length - 1)).toFixed(1) + ',' + (H - 3 - (y - mn) / ((mx - mn) || 1) * (H - 6)).toFixed(1); }).join('');
-    var col = pc === 0 ? '#A89F95' : up ? '#4CC38A' : '#EF5A44';
-    return '<span class="bourse"><svg width="' + W + '" height="' + H + '" viewBox="0 0 ' + W + ' ' + H + '" aria-hidden="true"><path d="' + d + '" fill="none" stroke="' + col + '" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/></svg><b class="pl ' + (pc === 0 ? 'eg' : up ? 'hs' : 'bs') + '">' + (pc > 0 ? '+' : pc < 0 ? '\u2212' : '') + Math.abs(pc).toFixed(2).replace('.', ',') + ' %</b><i style="font-style:normal">par rapport à hier</i></span>';
+    var col = pc === 0 ? '#A89F95' : up ? '#EF5A44' : '#4CC38A';
+    return '<span class="bourse"><svg width="' + W + '" height="' + H + '" viewBox="0 0 ' + W + ' ' + H + '" aria-hidden="true"><path d="' + d + '" fill="none" stroke="' + col + '" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/></svg><b class="pl ' + (pc === 0 ? 'eg' : up ? 'bs' : 'hs') + '">' + (pc > 0 ? '+' : pc < 0 ? '\u2212' : '') + Math.abs(pc).toFixed(2).replace('.', ',') + ' %</b><i style="font-style:normal">par rapport à hier</i></span>';
   }
   function rendreIphone() {
     var b = $('home-iph'); if (b) b.hidden = !iphOn();
