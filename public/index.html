@@ -1856,7 +1856,7 @@ section header > .kicker, .bloc header > .kicker { display: none; }
   var EXEMPLE = '\u0000';
   var ETAPES_EXP = [['Demande reçue', 'Confirmation de ta demande'], ['Devis envoyé', 'Transport et douane, avant tout paiement'], ['Acompte reçu', 'Capture du paiement'], ['Colis reçu chez nous', 'Photo du colis reçu'], ['En transit', 'Photo du colis expédié'], ['Arrivé à Kinshasa', 'Photo à l\'arrivée'], ['Livré', 'Vidéo de remise']];
   function dateCourte(s) { if (!/^\d{4}-\d{2}-\d{2}$/.test(s || '')) return ''; var d = new Date(s + 'T12:00:00'); return d.getDate() + ' ' + ['janv.', 'févr.', 'mars', 'avr.', 'mai', 'juin', 'juil.', 'août', 'sept.', 'oct.', 'nov.', 'déc.'][d.getMonth()]; }
-  var ETAPES_STOCK = [['Commande confirmée', 'Confirmation de ta demande'], ['Produit préparé', 'Photo du produit'], ['Remis au client', 'Photo ou vidéo de remise']];
+  var ETAPES_STOCK = [['Commande acceptée', 'Confirmation de ta demande'], ['Produit préparé', 'Photo du produit'], ['En livraison', 'Nom et numéro du livreur, heure d\'arrivée'], ['Remis au client', 'Photo ou vidéo de remise']];
   function etapesCour() { return (curOrd && curOrd.typ === 'stock') ? ETAPES_STOCK : (curOrd && curOrd.typ === 'expedition') ? ETAPES_EXP : ETAPES; }
   /* Vue du Suivi : bandeau, livraison estimée, trajet, détails. Données réelles seulement. */
   /* Paiement : vert si payé, orange si acompte, rouge si rien payé. Rouge = étapes après l'acompte verrouillées. */
@@ -3785,8 +3785,8 @@ section header > .kicker, .bloc header > .kicker { display: none; }
     $('e-liste').innerHTML = j.cmds.map(function (c) {
       var S = c.typ === 'stock' ? ETAPES_STOCK : c.typ === 'expedition' ? ETAPES_EXP : ETAPES, fini = c.cran >= S.length;
       var src = c.typ === 'stock' ? 'En stock' : 'Importé de ' + c.orig, N = S.length, cr = Math.max(0, c.cran);
-      var pts = c.typ === 'stock' ? [0, 1, 2] : [1, 3, 4, 6];
-      var dts = (c.typ === 'stock' ? [['Commande', 0], ['Préparé', 1], ['Remis', 3]] : [['Devis', 1], ['Acheté', 3], ['En transit', 4], ['Livré', 7]]).map(function (x) { var f = c.cran >= x[1] && x[1] > 0 || (c.typ === 'stock' ? c.cran >= x[1] && x[1] === 0 && c.cran >= 0 : false), cur = !f && c.cran >= (x[1] - 1 > 0 ? x[1] - 1 : 0) && !fini; return '<span class="dt' + (f ? ' f' : '') + '"><i></i>' + x[0] + '</span>'; });
+      var pts = c.typ === 'stock' ? [0, 1, 2, 3] : [1, 3, 4, 6];
+      var dts = (c.typ === 'stock' ? [['Acceptée', 0], ['Préparé', 1], ['Livreur', 2], ['Remis', 3]] : [['Devis', 1], ['Acheté', 3], ['En transit', 4], ['Livré', 7]]).map(function (x) { var f = c.cran >= x[1] && x[1] > 0 || (c.typ === 'stock' ? c.cran >= x[1] && x[1] === 0 && c.cran >= 0 : false), cur = !f && c.cran >= (x[1] - 1 > 0 ? x[1] - 1 : 0) && !fini; return '<span class="dt' + (f ? ' f' : '') + '"><i></i>' + x[0] + '</span>'; });
       return '<button type="button" class="e-c" data-ref="' + ea(c.ref) + '"><b>' + ea(c.prod) + (c.pay && c.pay !== 'na' ? ' <span class="pp ' + c.pay + '">' + (c.pay === 'ok' ? 'Payée' : c.pay === 'part' ? 'Acompte' : 'Non payée') + '</span>' : '') + '</b><span>' + ea(src) + ' · ' + (fini ? 'Livré' : ea(S[Math.min(N - 1, cr)][0])) + ' · ' + ea(c.ref) + '</span><span class="dts">' + dts.join('') + '</span></button>';
     }).join('');
     rendreMsgs($('e-msgs'), j.msgs, true);
