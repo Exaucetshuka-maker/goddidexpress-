@@ -959,7 +959,7 @@ section header > .kicker, .bloc header > .kicker { display: none; }
           <select id="o-commune" required></select></div>
       <div class="champ"><label>Transport</label>
         <div class="duo" role="radiogroup" aria-label="Transport">
-          <label class="carte" style="display:flex;gap:8px;align-items:flex-start;padding:10px;cursor:pointer"><input type="radio" name="o-mode" value="avion" checked style="margin-top:3px;width:auto;flex:none;min-height:0;padding:0"><span><b>Avion</b><br><span class="note">Plus rapide, plus cher</span></span></label>
+          <label class="carte" style="display:flex;gap:8px;align-items:flex-start;padding:10px;cursor:pointer"><input type="radio" name="o-orig" value="Chine" style="margin-top:3px;width:auto;flex:none;min-height:0;padding:0"><span><b>Chine</b></span></label><label class="carte" style="display:flex;gap:8px;align-items:flex-start;padding:10px;cursor:pointer"><input type="radio" name="o-orig" value="Dubaï" style="margin-top:3px;width:auto;flex:none;min-height:0;padding:0"><span><b>Dubaï</b></span></label><label class="carte" style="display:flex;gap:8px;align-items:flex-start;padding:10px;cursor:pointer"><input type="radio" name="o-orig" value="Istanbul" style="margin-top:3px;width:auto;flex:none;min-height:0;padding:0"><span><b>Istanbul</b></span></label><label class="carte" style="display:flex;gap:8px;align-items:flex-start;padding:10px;cursor:pointer"><input type="radio" name="o-orig" value="Stock" style="margin-top:3px;width:auto;flex:none;min-height:0;padding:0"><span><b>Stock à Kinshasa</b></span></label><label class="carte" style="display:flex;gap:8px;align-items:flex-start;padding:10px;cursor:pointer"><input type="radio" name="o-mode" value="avion" checked style="margin-top:3px;width:auto;flex:none;min-height:0;padding:0"><span><b>Avion</b><br><span class="note">Plus rapide, plus cher</span></span></label>
           <label class="carte" style="display:flex;gap:8px;align-items:flex-start;padding:10px;cursor:pointer"><input type="radio" name="o-mode" value="bateau" style="margin-top:3px;width:auto;flex:none;min-height:0;padding:0"><span><b>Bateau</b><br><span class="note">Moins cher, plus long</span></span></label>
         </div>
         <p class="note" style="margin:4px 0 0">Le devis confirme le prix et la date d'arrivée pour ton choix.</p></div>
@@ -1729,6 +1729,7 @@ section header > .kicker, .bloc header > .kicker { display: none; }
     var b = parseFloat($('o-budget').value);
     var ac = b > 0 ? usd(b / 2) + ' sur ' + usd(b) : 'selon devis';
     var mdE = document.querySelector('input[name="o-mode"]:checked'), mode = mdE && mdE.value === 'bateau' ? 'bateau' : 'avion';
+    var ogE = document.querySelector('input[name="o-orig"]:checked'); if (!ogE) { alert("Choisis d'où vient le produit : Chine, Dubaï, Istanbul ou Stock à Kinshasa."); return; } var orig = ogE.value;
     var lien = ($('o-lien').value || '').trim(); if (lien && !/^https?:\/\//i.test(lien)) lien = 'https://' + lien;
     var promo = $('o-promo').value.trim().toUpperCase(), pp = (typeof promoPct === 'function' ? promoPct(promo) : 0), tot = 0, ac0 = 0;
     var tx = desc + '\nCatégorie : ' + cat + '\nQuantité : ' + qte + '\nLivraison : ' + commune + '\nTransport : ' + (mode === 'bateau' ? 'Bateau' : 'Avion') + '' + (b > 0 ? '\nBudget : ' + usd(b) : '') + (pp ? '\nPromo ' + promo + ' −' + pp + ' %' : '') + ($('o-membre').value.trim() ? '\nMembre : ' + $('o-membre').value.trim().toUpperCase() : '');
@@ -1747,7 +1748,7 @@ section header > .kicker, .bloc header > .kicker { display: none; }
     var sc = $('sceau'); sc.classList.remove('frappe'); void sc.offsetWidth; sc.classList.add('frappe');
     $('etiquette').scrollIntoView({ behavior: smooth ? 'smooth' : 'auto', block: 'start' });
     }
-    fetch('/api/demande', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ nom: nom, tel: tel, txt: tx.slice(0, 590), qte: qte, bud: b > 0 ? String(b) : '', lien: lien, mode: mode, photo: O_PH || undefined, commande: true, tot: tot, ac: ac0 }) })
+    fetch('/api/demande', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ nom: nom, tel: tel, txt: tx.slice(0, 590), qte: qte, bud: b > 0 ? String(b) : '', lien: lien, mode: mode, orig: orig, photo: O_PH || undefined, commande: true, tot: tot, ac: ac0 }) })
       .then(function (r) { return r.json().then(function (j) { return { ok: r.ok, j: j }; }); })
       .then(function (x) {
         if (bt) { bt.disabled = false; bt.textContent = t0; }
