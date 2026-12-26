@@ -1898,7 +1898,7 @@ section header > .kicker, .bloc header > .kicker { display: none; }
   var CODES = {};
   function rendreCode(o, liv, cran, ST) {
     var el = $('s-code2'); if (!el) return;
-    if (!o || o.ref === EXEMPLE || liv || cran < (ST ? 1 : 5) || verrou(o)) { el.hidden = true; return; }
+    if (!o || o.ref === EXEMPLE || liv || cran < 1 || verrou(o)) { el.hidden = true; return; }
     var c = CODES[o.ref];
     el.innerHTML = '<h3>Code de livraison</h3>' + (c ? '<div class="ch4">' + c.split('').map(function (x) { return '<span>' + h(x) + '</span>'; }).join('') + '</div><p class="note" style="margin:0">Donne ce code au livreur seulement quand tu as ton colis en main. Il confirme la livraison.</p>'
       : '<p class="note">Entre le téléphone de la commande pour voir ton code. Tu le donneras au livreur seulement à la réception.</p><div class="chf"><input class="cd-tel" inputmode="tel" placeholder="Ton téléphone" autocomplete="tel" maxlength="30"><button type="button" class="btn mini" data-cd>Voir mon code</button></div><p class="note cd-msg" aria-live="polite" style="margin:8px 0 0"></p>');
